@@ -1,4 +1,4 @@
-\section{Algorithmic Details: Exact Certificate, Inner-Solver Proof, and Verification Suite}\label{app:cert}
+\section{Algorithmic Details: Exact Certificate, Active-Set Sweep, and Formal Verification}\label{app:cert}
 
 \subsection{Zero-Float Bernstein Subdivision Certificate}
 
@@ -20,55 +20,52 @@ Every step uses Python's arbitrary-precision \texttt{fractions.Fraction} arithme
 \end{gather*}
 $I_{\mathrm{ub}} \le 0.072044143500$, and $c_{\mathrm{exact}} = (Y_{\mathrm{rat}} + I_{\mathrm{ub}})/(1 + Y_{\mathrm{rat}}) \le 0.199972424893 < 1/5$.
 
-\subsection{Proof of Cutting-Plane Complexity (Lemma~\ref{lem:prox_inner}(2))}\label{app:cutting_plane}
+\subsection{Exact Active-Set Parametric Sweep and Bit-Length Proof (Lemma~\ref{lem:smooth_path}(2))}\label{app:sweep}
 
-We first prove Lemma~\ref{lem:prox_inner}(2) on the single simplex $\Delta_n$, and then record the direct extension to the $\ell$-player product simplex $\mathcal{X} = \prod_{a \in V} \Delta_{n_a}$ used in Theorem~\ref{thm:polymatrix}(2). Set $G_k := 5\sqrt{n}$, $B_k := 6$, and
+Given $a_i(t) = \alpha_i - \beta_i t$ with $\alpha_i = \eta(Ap)_i$ and $\beta_i = 2\eta(Sp)_i$ ($i \in [n]$), we compute the exact breakpoint partition $0 = \tau_0 < \tau_1 < \cdots < \tau_R = 1$ ($R \le 2n - 1$) of $u_\eta(t; p) = (a(t) - \tau(t)\one)_+$ as follows.
+
+\paragraph{Initialization at $t = 0$.}
+Sort the intercepts $\alpha_{(1)} \ge \alpha_{(2)} \ge \cdots \ge \alpha_{(n)}$ in $O(n\log n)$ rational comparisons. The unique threshold $\tau(0)$ is computed by the standard exact simplex-projection scan: let $m^* \in [n]$ be the largest index satisfying $\alpha_{(m^*)} > \frac{1}{m^*}(\sum_{r=1}^{m^*} \alpha_{(r)} - 1)$, and set $\tau(0) := \frac{1}{m^*}(\sum_{r=1}^{m^*} \alpha_{(r)} - 1)$.
+
+\paragraph{Exact right-active set at any breakpoint $t_0 \in [0, 1)$.}
+Given the current point $t_0 \in [0, 1)$ and $\tau(t_0)$, partition $[n]$ into
 \[
-  \tilde\delta \;:=\; \min\!\left(\frac{\delta_{\mathrm{sub}}}{6},\; \frac{\delta_{\mathrm{sub}}^2}{24 G_k^2},\; \frac{2}{3}\right) \;<\; B_k.
+  S_> := \{i : a_i(t_0) > \tau(t_0)\}, \qquad
+  S_= := \{i : a_i(t_0) = \tau(t_0)\}, \qquad
+  S_< := \{i : a_i(t_0) < \tau(t_0)\}.
 \]
-Parametrize the $n$-dimensional epigraph domain $\Delta_n \times [-1, 2]$ in exact rational coordinates $z = (q_1, \dots, q_{n-1}, \eta) \in \R^n$ with $q_n := 1 - \sum_{i=1}^{n-1} q_i$ (contained in the Euclidean ball of radius $R_{\mathrm{init}} = 3$ around $(0, \dots, 0, \frac{1}{2})$). Initialize with $g_0 \in \partial f_P(p^{(k)})$ and $U_0 := \psi_k(p^{(k)})$, and set
+Because $\sum_{i \in S_>} (a_i(t_0) - \tau(t_0)) = 1$, the set $S_>$ is always nonempty ($|S_>| \ge 1$). For sufficiently small $\varepsilon > 0$, continuity keeps every $i \in S_>$ strictly active and every $i \in S_<$ strictly inactive, while an index $i \in S_=$ enters the active set on $(t_0, t_0 + \varepsilon)$ if and only if $-\beta_i > \tau'_+(t_0)$. Differentiating $\sum_{i=1}^n (a_i(t_0 + \varepsilon) - \tau(t_0 + \varepsilon))_+ = 1$ at $\varepsilon = 0^+$ characterizes the exact right derivative $\sigma^* := \tau'_+(t_0)$ as the unique root of the strictly decreasing piecewise-linear function
 \[
-  F_{\mathrm{prox}}(q, \eta) \;:=\; \eta - \langle v_k, q\rangle + \frac{1}{2}\|q - p^{(k)}\|_1^2 + \frac{1}{2}\|q - p^{(k)}\|_2^2.
+  h(\sigma) \;:=\; \sum_{i \in S_>} (-\beta_i - \sigma) + \sum_{i \in S_=} (-\beta_i - \sigma)_+ \;=\; 0.
 \]
-At query $(q_t, \eta_t) \in \Delta_n \times [-1, 2]$:
-\begin{itemize}
-  \item if $f_P(q_t) > \eta_t$, compute $g_t \in \partial f_P(q_t)$ via the $1$D upper-envelope oracle and return the epigraph cut $\langle g_t, q\rangle \le \eta$;
-  \item otherwise $f_P(q_t) \le \eta_t$; update $U \leftarrow \min(U, \psi_k(q_t))$ (so $F_{\mathrm{prox}}(q_t, \eta_t) \ge \psi_k(q_t) \ge U > U - \tilde\delta$) and separate $(q_t, \eta_t)$ from the convex level set $\{F_{\mathrm{prox}}(q, \eta) \le U - \tilde\delta\}$ by a supporting hyperplane using the exact rational subgradient $\bigl(-v_k + \|q_t - p^{(k)}\|_1\,\mathrm{sgn}(q_t - p^{(k)}) + (q_t - p^{(k)}),\; 1\bigr) \in \partial F_{\mathrm{prox}}(q_t, \eta_t)$.
-\end{itemize}
-
-Suppose for contradiction that after termination with cuts $\{g_j\}_{j=1}^J$ and best upper bound $U_J = \psi_k(q_{\mathrm{best}})$, the exact QP~\eqref{eq:qp} optimum $(p_{\mathrm{qp}}^{(k+1)}, \eta^*)$ has value $L_J := \hat\psi_{k, J}(p_{\mathrm{qp}}^{(k+1)}) < U_J - 3\tilde\delta$. Define
+Order $S_= = \{i_1, \dots, i_m\}$ with $-\beta_{i_1} \ge \cdots \ge -\beta_{i_m}$ ($O(|S_=|\log|S_=|)$ comparisons), set $S_k := S_> \cup \{i_1, \dots, i_k\}$ and $\sigma_k := -\frac{1}{|S_k|}\sum_{j \in S_k} \beta_j$ ($0 \le k \le m$). For each $k \ge 1$, direct algebra gives $h(-\beta_{i_k}) = |S_k|(\sigma_k + \beta_{i_k})$, so $-\beta_{i_k} > \sigma^* \iff h(-\beta_{i_k}) < 0 \iff -\beta_{i_k} > \sigma_k$. Hence the largest $k^* \in \{0, \dots, m\}$ with $k^* = 0$ or $-\beta_{i_{k^*}} > \sigma_{k^*}$ yields the exact right derivative $\sigma^* = \sigma_{k^*}$ and exact strictly active set $S_+ := S_{k^*}$ on $(t_0, t_1)$, with
 \[
-  \theta := \frac{\tilde\delta}{2 B_k} \le \frac{1}{18}, \qquad
-  \bar q := (1 - \theta)p_{\mathrm{qp}}^{(k+1)} + \theta\frac{\one}{n}, \qquad
-  \bar\eta := (1 - \theta)\eta^* + \theta + \tilde\delta, \qquad
-  r := \frac{\tilde\delta}{2n B_k + 2(1 + G_k)}.
+  \tau_{S_+}(t) \;=\; \bar\alpha_{S_+} - \frac{1}{|S_+|} + \sigma^* t,
+  \qquad
+  \bar\alpha_{S_+} \;:=\; \frac{1}{|S_+|}\sum_{j \in S_+} \alpha_j,
 \]
-Since $\|g_j\|_\infty \le \frac{1}{2}$, we have $\eta^* \in [-\frac{1}{2}, \frac{1}{2}]$, $L_J \ge -\frac{3}{2}$, and $F_{\mathrm{prox}}(\frac{\one}{n}, 1) - L_J \le (1 + 2 + 1) - (-\frac{3}{2}) = \frac{11}{2} < B_k$. On $\Delta_n$, every subgradient of $f_P$, $-\langle v_k, \cdot\rangle$, $\frac{1}{2}\|\cdot - p^{(k)}\|_1^2$, and $\frac{1}{2}\|\cdot - p^{(k)}\|_2^2$ has $\ell_2$-norm at most $\frac{1}{2}\sqrt{n}$, $\sqrt{n}$, $2\sqrt{n}$, and $\sqrt{2} \le \sqrt{2n}$, respectively, so both $F_{\mathrm{prox}}(\cdot, \eta)$ and $\psi_k$ are $G_k$-Lipschitz in $\|\cdot\|_2$ (since $\frac{7}{2} + \sqrt{2} < 5$). Hence every point $(q, \eta)$ with $\one^\top q = 1$ inside the Euclidean ball of radius $r$ around $(\bar q, \bar\eta)$ satisfies:
-\begin{itemize}
-  \item $q_i \ge \theta/n - r > 0$ (so $q \in \Delta_n$) and $\eta \in [-\frac{1}{2} + \tilde\delta - r,\, \frac{19}{36} + \tilde\delta + r] \subset [-1, 2]$;
-  \item $\langle g_j, q\rangle - \eta \le -\tilde\delta + (\frac{1}{2}\sqrt{n} + 1)r < 0$ for all $j \in [J]$;
-  \item $F_{\mathrm{prox}}(q, \eta) \le L_J + \theta B_k + \tilde\delta + (1 + G_k)r < L_J + 2\tilde\delta < U_J - \tilde\delta \le U_t - \tilde\delta$ for every prior threshold $U_t$.
-\end{itemize}
-In the rational coordinate chart $z = (q_1, \dots, q_{n-1}, \eta)$, the Euclidean ball of radius $r' := r/\sqrt{n}$ around $(\bar q_1, \dots, \bar q_{n-1}, \bar\eta)$ maps inside this radius-$r$ ball, so it satisfies every accumulated cut. Since $1/r' = O(n^{5/2}/\delta_{\mathrm{sub}}^2)$, this contradicts volume termination after $O(n\log(R_{\mathrm{init}}/r')) = O(n\log(2n/\delta_{\mathrm{sub}}))$ volumetric steps~\cite{vaidya1996new,lee2015faster} or $O(n^2\log(2n/\delta_{\mathrm{sub}}))$ GLS ellipsoid steps~\cite{grotschel1988geometric}.
+satisfying $\tau_{S_+}(t_0) = \tau(t_0)$ (since $a_j(t_0) = \tau(t_0)$ on $S_+ \setminus S_>$).
 
-Consequently $U_J - L_J \le 3\tilde\delta$. Because $\hat\psi_{k, J}(q_{\mathrm{best}}) \le \psi_k(q_{\mathrm{best}}) = U_J$, $1$-strong convexity of $\hat\psi_{k, J}$ in $\|\cdot\|_2$ around $p_{\mathrm{qp}}^{(k+1)}$ yields $\|q_{\mathrm{best}} - p_{\mathrm{qp}}^{(k+1)}\|_2 \le \sqrt{6\tilde\delta}$. Finally, $G_k$-Lipschitzness of $\psi_k$ on $\Delta_n$ gives
+\paragraph{Next breakpoint and strict progress.}
+The active set $S_+$ remains valid until either an active index $i \in S_+$ crosses $\tau_{S_+}$ downward (requiring $-\beta_i < \sigma^*$, which automatically implies $i \in S_>$ and hence $a_i(t_0) > \tau_{S_+}(t_0)$) or an inactive index $i \notin S_+$ crosses $\tau_{S_+}$ upward (requiring $-\beta_i > \sigma^*$, which excludes $S_= \setminus S_+$ and hence implies $i \in S_<$ and $a_i(t_0) < \tau_{S_+}(t_0)$). Therefore the exact next breakpoint is
 \[
-  \delta_{\mathrm{in}}^{(k)}
-  \;=\; \psi_k\bigl(p_{\mathrm{qp}}^{(k+1)}\bigr) - L_J
-  \;\le\; G_k\|p_{\mathrm{qp}}^{(k+1)} - q_{\mathrm{best}}\|_2 + (U_J - L_J)
-  \;\le\; G_k\sqrt{6\tilde\delta} + 3\tilde\delta
-  \;\le\; \delta_{\mathrm{sub}}.
+  t_1 \;:=\; \min\!\left(1,\;
+    \min_{\substack{i \in S_+ \\ \beta_i > -\sigma^*}} \frac{\alpha_i - \bar\alpha_{S_+} + 1/|S_+|}{\beta_i + \sigma^*},\;
+    \min_{\substack{i \notin S_+ \\ \beta_i < -\sigma^*}} \frac{\bar\alpha_{S_+} - 1/|S_+| - \alpha_i}{-\sigma^* - \beta_i}\right)
+  \;>\; t_0.
 \]
+Every candidate quotient strictly exceeds $t_0$ and is evaluated in $O(n)$ exact rational operations. Repeating from $t_0 \leftarrow t_1$ until $t_1 = 1$ visits at most $R \le 2n - 1$ pieces (Lemma~\ref{lem:smooth_path}(1)), taking at most $O(n^2\log n)$ exact rational operations in total.
 
-\paragraph{Extension to the product simplex $\mathcal{X} = \prod_{a \in V}\Delta_{n_a}$ (Theorem~\ref{thm:polymatrix}(2)).}
-With total actions $N = \sum_{a \in V} n_a$, $|V| = \ell$, total degree $D = 2|E| \le N^2$, and degree-weighted block regularizer $\frac{1}{2}\sum_{a \in V}\frac{d_a}{D}(\|q_a - p_a^{(k)}\|_1^2 + \|q_a - p_a^{(k)}\|_2^2)$, the same bounds $B_k = 6$ and $G_k = 5\sqrt{N}$ hold unchanged (since $\sum_{a \in V}\frac{d_a}{D} = 1$), while $\hat\psi_{k, J}$ is $\sigma_2$-strongly convex in $\|\cdot\|_2$ with $\sigma_2 := d_{\min}/D \ge 1/D \ge 1/N^2$. Dropping the last coordinate of each player block parametrizes $\mathcal{X} \times [-1, 2]$ in $\R^{N - \ell + 1}$ inside radius $R_{\mathrm{init}} := \sqrt{\ell + 3}$ with chart distortion factor $\sqrt{\max_a n_a} \le \sqrt{N}$ ($r' := r/\sqrt{N}$). Replacing $\delta_{\mathrm{sub}}^2/(24 G_k^2)$ by $\sigma_2\delta_{\mathrm{sub}}^2/(24 G_k^2)$ and $2n B_k$ by $2N B_k$ preserves $\log(R_{\mathrm{init}}/r') = O(\log(2N/\delta_{\mathrm{sub}}))$, certifying $\delta_{\mathrm{in}}^{(k)} \le \delta_{\mathrm{sub}}$ in $O(N\log(2N/\delta_{\mathrm{sub}}))$ volumetric or $O(N^2\log(2N/\delta_{\mathrm{sub}}))$ GLS ellipsoid oracle calls. \hfill$\square$
+\paragraph{Non-compounding bit-length.}
+Write $A_{ij} = \text{num}_{ij}/q_{ij}$; because $L_A$ is the total binary encoding length of $A$, we have $\sum_{i,j=1}^n \log_2 q_{ij} \le L_A$. For any grid iterate $p \in (1/N_{\mathrm{grid}})\mathbb{Z}_{\ge 0}^n \cap \Delta_n$, every entry $\alpha_i = \eta(Ap)_i$ and $\beta_i = 2\eta(Sp)_i$ has denominator dividing $N_{\mathrm{grid}}\cdot\mathrm{den}(\eta)\cdot\prod_{i,j} q_{ij}$ and numerator magnitude $O(\eta)$, hence binary encoding length $O(L_A + \log(\eta N_{\mathrm{grid}}))$. Crucially, the closed-form quotient defining each breakpoint $t_1$ depends \emph{directly} on $(\alpha, \beta, S_+)$ and \emph{not} on the preceding breakpoint $t_0$: its numerator and denominator are linear combinations of at most $|S_+| + 1 \le n + 1$ entries of $(\alpha, \beta)$ scaled by $|S_+| \le n$. Consequently every breakpoint $\tau_r$, endpoint value $u_\eta(\tau_r; p)$, and cell-level Simpson integral has binary encoding length $O(L_A + \log(\eta N_{\mathrm{grid}} n))$, with zero bit-length compounding across $r = 0, \dots, R$. \hfill$\square$
 
-\subsection{Reproducible Companion Scripts}
+\subsection{Reproducible Companion Scripts and Lean~4 Formalization}\label{app:verification}
 
-All constants, certificates, extensions, and tightness diagnostics in this paper are independently verified by four standalone Python scripts in \texttt{verify/}:
+All constants, certificates, extensions, and tightness diagnostics in this paper are independently verified by four standalone Python scripts in \texttt{verify/} and a pure-stdlib Lean~4.36.0 package in \texttt{lean/}:
 \begin{itemize}
   \item \texttt{verify\_closed\_form\_lt02.py}: Exact \texttt{fractions.Fraction} interval-arithmetic verification of Theorem~\ref{thm:cf} ($0.199945616644538 \le c_{\mathrm{cf}} \le 0.199945616644539 < 1/5$), two bounded-density / dyadic variants, an alternative three-piece pure-polynomial rational profile (degrees $5, 5, 3$; quadrature $c \approx 0.19998873 < 1/5$), and five game-level checks.
   \item \texttt{verify\_rational\_profile\_cert.py} (\texttt{rational\_profile\_cert.json}): Zero-float Bernstein-subdivision verification of~\eqref{eq:cert_params}--\eqref{eq:cert_bound} used in Theorems~\ref{thm:polytime} and~\ref{thm:polymatrix}(2).
   \item \texttt{verify\_bimatrix\_polymatrix.py}: Exact rational verification of Corollaries~\ref{cor:bimatrix} and~\ref{cor:polymatrix} together with game-level checks on $16$ bimatrix games and $6$ undirected polymatrix topologies ($K_3, P_3, C_4, K_4, C_5$, and an irregular $5$-player graph).
   \item \texttt{verify\_tightness\_lp.py}: Reproduces all variational profile optimizations, support-extension checks, and zero-relaxation-gap realizable-game adversarial linear programs in Appendix~\ref{app:tightness} (Table~\ref{tab:tightness}).
+  \item \texttt{lean/\allowbreak SymmetricNash/} (pure Lean~4.36.0 standard library, zero Mathlib, zero \texttt{sorry}, zero \texttt{native\_decide}, audited via \texttt{\#print axioms} to depend solely on \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}): kernel-verifies Theorem~\ref{thm:cf}'s algebraic certificate over any ordered field (\texttt{ClosedFormCert.lean}), discrete global kernel optimality (\texttt{KernelOpt.lean}), discrete scalar kernel reduction (\texttt{KernelClosure.lean}), unilateral repair bounds (\texttt{RepairCorollaries.lean}), and the complete exact-rational $\ell_2$-smoothed Frank--Wolfe chain of Lemmas~\ref{lem:smoothed_closure}--\ref{lem:fw_smooth_descent} and Theorem~\ref{thm:polytime}(1) (\texttt{SmoothedFW.lean}, $3{,}085$ lines). Continuous Lebesgue/Riemann calculus (Sections~\ref{sec:framework}--\ref{sec:closedform}), execution of the concrete $64\times 64$ Bernstein certificate table (\texttt{verify\_\allowbreak rational\_\allowbreak profile\_\allowbreak cert.py}), and the explicit active-set sweep construction (Appendix~\ref{app:sweep}) remain verified analytically and via zero-float Python \texttt{Fraction} scripts.
 \end{itemize}

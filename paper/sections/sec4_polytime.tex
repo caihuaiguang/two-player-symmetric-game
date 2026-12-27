@@ -1,16 +1,16 @@
 \section{Deterministic Polynomial-Time Algorithm Below $1/5$}\label{sec:polytime}
 
-Theorem~\ref{thm:cf} guarantees regret strictly below $1/5$ at any exact Clarke stationary point of $\Phi_P$ for the closed-form power-law profile~\eqref{eq:three_piece}. Turning this existential bound into a deterministic, exact-rational polynomial-time algorithm encounters three concrete issues:
+Theorem~\ref{thm:cf} guarantees regret strictly below $1/5$ at any exact Clarke stationary point of $\Phi_P$ for the closed-form power-law profile~\eqref{eq:three_piece}. Turning this existential bound into an elementary, deterministic exact-rational polynomial-time algorithm requires resolving three concrete issues:
 \begin{enumerate}
-  \item \emph{Irrationality and tail singularity:} the power-law density $w(t) = -P'(t)$ involves irrational powers and diverges as $(1 - t)^{\beta - 1}$ near $t = 1$, preventing exact rational integration and uniform density lower bounds.
-  \item \emph{Inexact stationarity without $t$-discretization:} we must evaluate $f_P(q)$ and exact subgradients without discretizing $t$, and control how a small subgradient residual affects the integration-by-parts identity even when upper-envelope intervals are arbitrarily short.
-  \item \emph{Bit-length control:} iterative optimization in exact rational arithmetic must avoid denominator blow-up across outer iterations.
+  \item \emph{Irrationality and tail singularity:} the power-law density $w(t) = -P'(t)$ involves irrational exponents and diverges as $(1 - t)^{\beta - 1}$ near $t = 1$, preventing exact rational integration.
+  \item \emph{Nonsmoothness without $t$-discretization or IBP jump errors:} directly minimizing the nonsmooth potential $\Phi_P$ via cutting-plane or bundle methods mixes subgradients from different query points $q_j \neq p$, breaking exact integration by parts and forcing heavy inner convex solvers.
+  \item \emph{Exact rational bit-length control:} iterative optimization in exact rational arithmetic must avoid denominator blow-up across iterations while avoiding black-box ellipsoid or convex-QP subroutines.
 \end{enumerate}
-We resolve all three issues below while keeping all algorithmic constants local to this section.
+We resolve all three simultaneously by pairing a Bernstein-certified exact rational $C^1$ quadratic spline with $\ell_2$-smoothing of $M_t(p)$ and grid-rounded exact-rational Frank--Wolfe. All algorithmic constants remain local to this section, and the complete exact-rational proof of Lemmas~\ref{lem:smoothed_closure}--\ref{lem:fw_smooth_descent} and Theorem~\ref{thm:polytime} is kernel-verified in pure-stdlib Lean~4 (\texttt{lean/SymmetricNash/SmoothedFW.lean}).
 
-\subsection{Exact Rational $C^1$ Profile and Upper-Envelope Oracle}\label{sec:oracle}
+\subsection{Exact Rational $C^1$ Profile and $\ell_2$-Smoothed Active-Set Oracle}\label{sec:oracle}
 
-We replace~\eqref{eq:three_piece} with an exact rational $C^1$ piecewise-quadratic profile on $64$ rational knots $0 = \hat t_0 < \hat t_1 < \cdots < \hat t_{64} = 1$ (denominator $10^6$). Interpolating exact positive rational nodal values $w(\hat t_a) > 0$ gives a continuous piecewise-linear density $w : [0, 1] \to \Q_{>0}$ and the $C^1$ piecewise-quadratic survival profile $P(t) := P(1) + \int_t^1 w(r)\dd r$. We pair $P$ with $24$ continuous piecewise-linear probability densities $\lambda_1, \dots, \lambda_{24} : [0, 1] \to \R_{\ge 0}$ on the same knots and exact rational weights $y_1, \dots, y_{24} \ge 0$ (exact rational fractions are recorded in Appendix~\ref{app:cert} and \texttt{verify/rational\_profile\_cert.json}). Zero-float biquadratic Bernstein subdivision (depth $5$ across all $64 \times 64$ knot cells) certifies:
+We replace~\eqref{eq:three_piece} with an exact rational $C^1$ piecewise-quadratic profile on $64$ rational knots $0 = \hat t_0 < \hat t_1 < \cdots < \hat t_{64} = 1$ (denominator $10^6$). Interpolating exact positive rational nodal values $w(\hat t_a) > 0$ gives a continuous piecewise-linear density $w : [0, 1] \to \Q_{>0}$ and the $C^1$ piecewise-quadratic survival profile $P(t) := P(1) + \int_t^1 w(r)\dd r$. We pair $P$ with $24$ continuous piecewise-linear probability densities $\lambda_1, \dots, \lambda_{24} : [0, 1] \to \R_{\ge 0}$ on the same knots and exact rational weights $y_1, \dots, y_{24} \ge 0$ (recorded verbatim in Appendix~\ref{app:cert} and \texttt{verify/rational\_profile\_cert.json}). Zero-float biquadratic Bernstein subdivision (depth $5$ across all $64 \times 64$ knot cells) certifies:
 \begin{gather}
   P(0) = 1, \qquad \int_0^1 P(t)\dd t = \frac{1}{2}, \qquad
   P(1) \approx 0.08983, \qquad
@@ -20,181 +20,169 @@ We replace~\eqref{eq:three_piece} with an exact rational $C^1$ piecewise-quadrat
   \iint_{[0,1]^2} \bigl(K_P(s, t) - W_{\mathrm{rat}}(s, t)\bigr)_+ \dd s \dd t \;\le\; I_{\mathrm{ub}} \;\le\; 0.072044143500, \nonumber\\
   c_{\mathrm{exact}} := \frac{Y_{\mathrm{rat}} + I_{\mathrm{ub}}}{1 + Y_{\mathrm{rat}}} \;\le\; 0.199972424893 \;<\; \frac{1}{5}, \label{eq:cert_bound}
 \end{gather}
-with strict margin $\frac{1}{5} - c_{\mathrm{exact}} > 2.7575\times 10^{-5}$.
+with strict margin $\frac{1}{5} - c_{\mathrm{exact}} > 2.7575\times 10^{-5}$. Notice also that the Stieltjes measure $-\dd P(t) = w(t)\dd t + P(1)\delta_1$ is a probability measure on $[0, 1]$ with total mass $P(0) = 1$ and first moment $P(1) + \int_0^1 t\,w(t)\dd t = \int_0^1 P(t)\dd t = \frac{1}{2}$.
 
-\paragraph{Exact one-dimensional upper-envelope oracle.}
-For any rational query $q \in \Delta_n$, each pure action $i \in [n]$ defines the affine line $\ell_i(t; q) = (1 - t)(Aq)_i - t(A^\top q)_i$ of slope $-2(Sq)_i \in [-2, 0]$. Sorting the $n$ lines by non-decreasing slope (breaking equal-slope ties by larger intercept $(Aq)_i$) and maintaining the upper convex hull stack computes the exact rational breakpoint partition $0 = \tau_0 < \tau_1 < \cdots < \tau_R = 1$ ($R \le n$) and active pure actions $i_0, \dots, i_{R-1} \in [n]$ in $O(n^2 + n\log n)$ exact rational operations. Defining the piecewise-constant selection $u(t) := e_{i_r}$ on $(\tau_r, \tau_{r+1})$ and merging $\{\tau_r\}_{r=0}^R$ with the $64$ profile knots yields exact rational closed-form integrals for
-\[
-  f_P(q) = \int_0^1 w(t)\, M_t(q) \dd t, \qquad
-  g(q) := \int_0^1 w(t)\, R_t^\top u(t) \dd t \in \partial f_P(q),
-\]
-\[
-  q_P := \int_0^1 2 P(t)\, u(t) \dd t \in \Delta_n, \qquad
-  q_m := \int_0^1 \lambda_m(t)\, u(t) \dd t \in \Delta_n \quad (m \in \{1, \dots, 24\}),
-\]
-in $O(n^2 + n\log n)$ rational operations (with the fixed constants $64$ and $24$ absorbed), zero $t$-discretization error, and output bit-length polynomial in the bit-lengths of $A$ and $q$.
-
-\subsection{Signed IBP Telescoping and Unconditional H\"older-$1/2$ Transfer}\label{sec:holder}
-
-At any candidate iterate $p \in \Delta_n$, our cutting-plane inner solver certifies approximate stationarity via a convex combination $\bar g = \sum_{j=1}^J \mu_j g_j$ ($\mu \in \Delta_J$) of exact subgradients $g_j \in \partial f_P(q_j)$ evaluated at nearby queries $q_j$. The nonnegative \textbf{subgradient attainability gap} at $p$ is
-\begin{equation}\label{eq:rw_def}
-  r_w(\mu; p) := f_P(p) - \langle \bar g, p \rangle = \sum_{j=1}^J \mu_j\, r_w(j; p) \ge 0,
-  \quad
-  r_w(j; p) := \int_0^1 w(t)\bigl(M_t(p) - u_j(t)^\top R_t p\bigr) \dd t.
-\end{equation}
-A key obstacle is that trajectory $u_j$ was built from the breakpoints of $q_j$, not $p$, so $u_j(t)$ may switch at knots where $\ell_{i_r}(t; p) \neq \ell_{i_{r-1}}(t; p)$, creating jump errors in integration by parts. The next lemma shows that these signed jumps telescope into endpoint gaps controlled solely by $\sqrt{r_w(\mu; p)}$, with \emph{no} dependence on how short any breakpoint interval is.
-
-\begin{lemma}[Signed IBP Telescoping and H\"older-$1/2$ Transfer]\label{lem:holder}
-Let $p \in \Delta_n$, and let $\{u_j\}_{j=1}^J$ be upper-envelope trajectories ($R_j \le n$ pieces each, with partition $0 = \tau_0^{(j)} < \cdots < \tau_{R_j}^{(j)} = 1$ and active indices $i_r^{(j)}$). Define the \textbf{signed IBP defect}
-\begin{align*}
-  E_{\mathrm{IBP}}(j; p) \;:=\; \bigl(M_0(p) - \ell_{i_0^{(j)}}(0; p)\bigr)
-  &- \sum_{r=1}^{R_j - 1} P(\tau_r^{(j)})\bigl(\ell_{i_r^{(j)}}(\tau_r^{(j)}; p) - \ell_{i_{r-1}^{(j)}}(\tau_r^{(j)}; p)\bigr) \\
-  &- P(1)\bigl(M_1(p) - \ell_{i_{R_j-1}^{(j)}}(1; p)\bigr).
-\end{align*}
-Then:
-\begin{enumerate}
-  \item $M_0(p) - (S p)^\top q_{P, j} - \langle g_j, p \rangle = E_{\mathrm{IBP}}(j; p) + P(1) M_1(p) \le E_{\mathrm{IBP}}(j; p)$.
-  \item Writing $\xi_r(t) := M_t(p) - \ell_{i_r^{(j)}}(t; p) \ge 0$ on $[\tau_r^{(j)}, \tau_{r+1}^{(j)}]$,
-  \begin{equation}\label{eq:ibp_tel}
-    E_{\mathrm{IBP}}(j; p) \;=\; \sum_{r=0}^{R_j - 1} \bigl(P(\tau_r^{(j)})\,\xi_r(\tau_r^{(j)}) - P(\tau_{r+1}^{(j)})\,\xi_r(\tau_{r+1}^{(j)})\bigr).
-  \end{equation}
-  \item For every $\mu \in \Delta_J$,
-  \begin{equation}\label{eq:holder}
-    \sum_{j=1}^J \mu_j\, E_{\mathrm{IBP}}(j; p) \;\le\; 2\sqrt{\frac{n}{w_{\min}}}\,\sqrt{r_w(\mu; p)}.
-  \end{equation}
-\end{enumerate}
-\end{lemma}
-
-\begin{proof}
-Fix $j$ and suppress the superscript $(j)$.
-
-(1) On each piece $[\tau_r, \tau_{r+1}]$, integrating $w(t) = -P'(t)$ against $\ell_{i_r}(t; p)$ (whose slope is $-2(Sp)_{i_r}$) by parts gives
-\[
-  \int_{\tau_r}^{\tau_{r+1}} w(t)\,\ell_{i_r}(t; p) \dd t
-  \;=\; P(\tau_r)\ell_{i_r}(\tau_r; p) - P(\tau_{r+1})\ell_{i_r}(\tau_{r+1}; p) - \left(\int_{\tau_r}^{\tau_{r+1}} 2 P(t)\dd t\right)(S p)_{i_r}.
-\]
-Summing over $r = 0, \dots, R - 1$ with $P(0) = 1$, rearranging, and adding/subtracting $P(1) M_1(p) \le 0$ proves~(1).
-
-(2) Expanding~\eqref{eq:ibp_tel} with $P(\tau_0) = 1$, $\tau_R = 1$, and grouping terms at each interior knot $\tau_r$ ($1 \le r \le R - 1$) yields $\xi_0(0) - P(1)\xi_{R-1}(1) + \sum_{r=1}^{R-1} P(\tau_r)(\xi_r(\tau_r) - \xi_{r-1}(\tau_r))$. Since $\xi_r(\tau_r) - \xi_{r-1}(\tau_r) = -(\ell_{i_r}(\tau_r; p) - \ell_{i_{r-1}}(\tau_r; p))$, this equals $E_{\mathrm{IBP}}(j; p)$ identically.
-
-(3) On each piece $[\tau_r, \tau_{r+1}]$, let $m_r := \min_{t \in [\tau_r, \tau_{r+1}]} \xi_r(t) = \xi_r(t^*) \ge 0$ and $\sigma_r := \xi_r(\tau_r) - m_r \ge 0$. Because $P(\tau_{r+1}) \ge 0$ and $\xi_r(\tau_{r+1}) \ge m_r$,
-\[
-  P(\tau_r)\xi_r(\tau_r) - P(\tau_{r+1})\xi_r(\tau_{r+1})
-  \;\le\; \bigl(P(\tau_r) - P(\tau_{r+1})\bigr) m_r + P(\tau_r)\sigma_r.
-\]
-Here is the crucial slope-bounded triangle step: because every line $\ell_i(\cdot; p)$ has slope $-2(Sp)_i \in [-2, 0]$, for all $t \ge \tau_r$ we have $M_t(p) \ge M_{\tau_r}(p) - 2(t - \tau_r)$ and $\ell_{i_r}(t; p) \le \ell_{i_r}(\tau_r; p)$, so $\xi_r(t) \ge \xi_r(\tau_r) - 2(t - \tau_r)$. Evaluating at $t = t^*$ yields $\sigma_r \le 2(t^* - \tau_r)$, which forces $\tau_r + \sigma_r/2 \le t^* \le \tau_{r+1}$ \emph{unconditionally}, regardless of how narrow $[\tau_r, \tau_{r+1}]$ is. Combined with $\xi_r(t) \ge m_r$, we get $\xi_r(t) \ge m_r + [\sigma_r - 2(t - \tau_r)]_+$ on all of $[\tau_r, \tau_{r+1}]$. Integrating against $w(t) = -P'(t) \ge w_{\min} > 0$,
-\[
-  \int_{\tau_r}^{\tau_{r+1}} w(t)\,\xi_r(t) \dd t
-  \;\ge\; \underbrace{\bigl(P(\tau_r) - P(\tau_{r+1})\bigr) m_r}_{=: a_r \ge 0}
-   + \underbrace{\frac{w_{\min}}{4}\,\sigma_r^2}_{=: b_r \ge 0}.
-\]
-Set $A_j := \sum_{r=0}^{R-1} a_r$, $B_j := \sum_{r=0}^{R-1} b_r$, and $\kappa := 2\sqrt{n/w_{\min}}$. Since $\ell_i(t; p) \in [-t, 1-t]$, we have $\xi_r(t) \le 1$, hence $A_j + B_j \le r_w(j; p) \le \int_0^1 w(t)\dd t = 1 - P(1) < 1$; likewise $w_{\min} \le 1 - P(1) < 1$ implies $\kappa > 2\sqrt{n} \ge 2 > 2\sqrt{A_j + B_j}$. Summing~\eqref{eq:ibp_tel} over $r = 0, \dots, R - 1$ ($R \le n$) with $P(\tau_r) \le 1$ and applying Cauchy--Schwarz,
-\[
-  E_{\mathrm{IBP}}(j; p)
-  \;\le\; A_j + \frac{2}{\sqrt{w_{\min}}}\sum_{r=0}^{R-1}\sqrt{b_r}
-  \;\le\; A_j + \kappa\sqrt{B_j}
-  \;\le\; \kappa\sqrt{A_j + B_j}
-  \;\le\; 2\sqrt{\frac{n}{w_{\min}}}\,\sqrt{r_w(j; p)},
-\]
-where the penultimate bound is immediate if $A_j = 0$, and for $A_j > 0$ follows from $\kappa(\sqrt{A_j + B_j} - \sqrt{B_j}) = \frac{\kappa A_j}{\sqrt{A_j + B_j} + \sqrt{B_j}} \ge \frac{\kappa A_j}{2\sqrt{A_j + B_j}} \ge A_j$. Averaging over $\mu \in \Delta_J$ and applying Jensen's inequality to $\sqrt{\cdot}$ proves~\eqref{eq:holder}.
-\end{proof}
-
-Combining Lemma~\ref{lem:holder} with the certified rational kernel~\eqref{eq:cert_params}--\eqref{eq:cert_bound} turns any approximate Clarke stationary point into a direct regret guarantee.
-
-\begin{lemma}[Approximate Stationary Closure]\label{lem:closure}
-Given $p \in \Delta_n$, upper-envelope trajectories $\{u_j\}_{j=1}^J$, and weights $\mu \in \Delta_J$, set $\bar u(t) := \sum_{j=1}^J \mu_j u_j(t)$, $\bar g := \sum_{j=1}^J \mu_j g_j$, $\bar q_P := \sum_{j=1}^J \mu_j q_{P, j} \in \Delta_n$, and $\bar q_m := \sum_{j=1}^J \mu_j q_{m, j} \in \Delta_n$ ($m \in \{1, \dots, 24\}$). With the KKT residual $\varepsilon_{\mathrm{kkt}}(p, \mu) := \max_{q \in \Delta_n} \langle \bar g - S p,\, p - q \rangle = \langle \bar g - S p, p \rangle - \min_{i \in [n]} (\bar g - S p)_i \ge 0$, we have
-\begin{equation}\label{eq:poly_reg_cert}
-  \min\!\Bigl(\Reg(p),\; \min_{m=1,\dots,24} \Reg(\bar q_m)\Bigr)
-  \;\le\; c_{\mathrm{exact}} + \frac{\varepsilon_{\mathrm{kkt}}(p, \mu) + 2\sqrt{n/w_{\min}}\,\sqrt{r_w(\mu; p)}}{1 + Y_{\mathrm{rat}}}.
-\end{equation}
-\end{lemma}
-
-\begin{proof}
-Expanding the right-hand side verifies the exact identity
-\[
-  \Reg(p) \;=\; \bigl(M_0(p) - (S p)^\top \bar q_P - \langle \bar g, p \rangle\bigr)
-  + \langle \bar g, \bar q_P \rangle - \langle \bar g - S p,\, \bar q_P - p \rangle.
-\]
-By Lemma~\ref{lem:holder}(1,3), the first term is at most $2\sqrt{n/w_{\min}}\,\sqrt{r_w(\mu; p)}$; by definition of $\varepsilon_{\mathrm{kkt}}$ and $\bar q_P \in \Delta_n$, the third term is at most $\varepsilon_{\mathrm{kkt}}(p, \mu)$. Meanwhile, since $\bar u(s)^\top A \bar u(t) \in [0, 1]$, expanding $\langle \bar g, \bar q_P \rangle$ exactly as in Theorem~\ref{thm:ibp}(2) and summing $\Reg(\bar q_m) \le 1 - \bar q_m^\top A \bar q_m$ with weights $y_m$ gives
-\[
-  \langle \bar g, \bar q_P \rangle + \sum_{m=1}^{24} y_m\,\Reg(\bar q_m)
-  \;\le\; Y_{\mathrm{rat}} + \int_0^1\int_0^1 \bigl(K_P(s, t) - W_{\mathrm{rat}}(s, t)\bigr)\,\bigl(\bar u(s)^\top A \bar u(t)\bigr) \dd s \dd t
-  \;\le\; Y_{\mathrm{rat}} + I_{\mathrm{ub}}.
-\]
-Adding the two inequalities and dividing by $1 + Y_{\mathrm{rat}}$ yields~\eqref{eq:poly_reg_cert}.
-\end{proof}
-
-\subsection{Hybrid $\ell_1^2 + \ell_2^2$ Proximal DC Method and Cutting-Plane Inner Solver}\label{sec:prox}
-
-To produce $(p, \mu)$ with both $\varepsilon_{\mathrm{kkt}}(p, \mu)$ and $r_w(\mu; p)$ arbitrarily small, we minimize $\Phi_P(p) = f_P(p) - \frac{1}{2}p^\top S p$ via an inexact proximal DC method tailored to the $\ell_1$ geometry of the simplex. Whereas the Euclidean curvature of $\frac{1}{2}p^\top S p$ on $\Delta_n$ grows linearly with $n$, its $\ell_1$ curvature is dimension-free: because $S - \frac{1}{2}\one\one^\top \in [-\frac{1}{2}, \frac{1}{2}]^{n\times n}$, every tangent displacement $d \in \R^n$ with $\one^\top d = 0$ satisfies
-\begin{equation}\label{eq:L1_curv}
-  \bigl\|\bigl(S - \tfrac{1}{2}\one\one^\top\bigr) d\bigr\|_\infty \;\le\; \frac{1}{2}\|d\|_1,
-  \qquad\text{and hence}\qquad
-  \left|\frac{1}{2} d^\top S d\right| \;=\; \left|\frac{1}{2} d^\top\bigl(S - \tfrac{1}{2}\one\one^\top\bigr) d\right| \;\le\; \frac{1}{4}\|d\|_1^2.
-\end{equation}
-Moreover, since $\ell_i(t; p) \in [-t, 1-t]$, integrating against $w(t) = -P'(t)$ by parts gives $f_P(p) \in [P(1) - \frac{1}{2}, \frac{1}{2}]$ and $\|g\|_\infty \le \frac{1}{2}$ for every $g \in \partial f_P(p)$. Hence the total potential drop obeys $\Delta_\Phi := \Phi_P(p^{(0)}) - \min_{p\in\Delta_n}\Phi_P(p) \le \frac{3}{2} - P(1) < \frac{3}{2}$.
-
-At outer iteration $k \ge 0$ with iterate $p^{(k)} \in \Delta_n$ and $v_k := S p^{(k)}$, we pair the $\ell_1^2$ regularizer (for dimension-free outer steps) with a unit $\ell_2^2$ regularizer (for $1$-strong convexity of the inner model) and consider the proximal subproblem
-\[
-  \min_{q \in \Delta_n}\; \psi_k(q) \;:=\; f_P(q) - \langle v_k, q \rangle + \frac{1}{2}\|q - p^{(k)}\|_1^2 + \frac{1}{2}\|q - p^{(k)}\|_2^2.
-\]
-Given oracle cuts $\{g_j\}_{j=1}^J$ defining the lower model $\hat f_J(q) := \max_{j \in [J]} \langle g_j, q \rangle \le f_P(q)$ and $\hat\psi_{k, J}(q) := \hat f_J(q) - \langle v_k, q \rangle + \frac{1}{2}\|q - p^{(k)}\|_1^2 + \frac{1}{2}\|q - p^{(k)}\|_2^2$, introducing auxiliary variables $u^+, u^- \in \R_{\ge 0}^n$ and $t \in \R$ turns $\min_{q \in \Delta_n}\hat\psi_{k, J}(q)$ into an exact \textbf{convex quadratic program} (diagonal positive semidefinite Hessian on $(q, \eta, u^+, u^-, t)$):
-\begin{equation}\label{eq:qp}
+\paragraph{$\ell_2$-smoothed potential with Stieltjes boundary atom.}
+For any smoothing parameter $\eta \in \Q_{>0}$, replace the hard support function $M_t(p) = \max_{u\in\Delta_n} u^\top R_t p$ by its $\ell_2$-regularized counterpart
+\begin{equation}\label{eq:Mt_smooth}
   \begin{aligned}
-    \bigl(p_{\mathrm{qp}}^{(k+1)},\, \eta^*,\, u^+,\, u^-,\, t^*\bigr)
-    &\;:=\; \arg\min_{\substack{q \in \Delta_n,\, \eta, t \in \R \\ u^+, u^- \in \R_{\ge 0}^n}}
-    \Bigl\{\eta - \langle v_k, q \rangle + \frac{1}{2} t^2 + \frac{1}{2}\|q - p^{(k)}\|_2^2\Bigr\} \\
-    &\quad\text{s.t.}\;\; \langle g_j, q \rangle \le \eta \;\;(\forall j \in [J]), \;\;
-    q - p^{(k)} = u^+ - u^-, \;\;
-    \one^\top(u^+ + u^-) \le t,
+    M_t^{(\eta)}(p) &\;:=\; \max_{u \in \Delta_n}\left\{u^\top R_t p - \frac{1}{2\eta}\|u\|_2^2\right\}, \\
+    u_\eta(t; p) &\;:=\; \arg\max_{u \in \Delta_n}\left\{u^\top R_t p - \frac{1}{2\eta}\|u\|_2^2\right\}
+    \;=\; \mathrm{Proj}_{\Delta_n}(\eta R_t p).
   \end{aligned}
 \end{equation}
-together with optimal dual weights $\mu^{(k)} \in \Delta_J$ on the epigraph cuts ($\bar g^{(k)} := \sum_{j=1}^J \mu_j^{(k)} g_j$) and inner model gap $\delta_{\mathrm{in}}^{(k)} := f_P(p_{\mathrm{qp}}^{(k+1)}) - \eta^* \ge 0$.
+Because $\frac{1}{2\eta}\|u\|_2^2 \in [0, \frac{1}{2\eta}]$ on $\Delta_n$, we have $M_t(p) - \frac{1}{2\eta} \le M_t^{(\eta)}(p) \le M_t(p)$ everywhere, and $u_\eta(t; p)$ is unique for every $(t, p)$. Including the Stieltjes endpoint atom $+P(1) M_1^{(\eta)}(p)$ defines the continuously differentiable DC potential
+\begin{equation}\label{eq:phi_smooth}
+  \Phi_P^{(\eta)}(p) \;:=\; f_P^{(\eta)}(p) - \frac{1}{2} p^\top S p,
+  \qquad
+  f_P^{(\eta)}(p) \;:=\; \int_0^1 w(t)\, M_t^{(\eta)}(p) \dd t + P(1)\, M_1^{(\eta)}(p).
+\end{equation}
+By Danskin's theorem (from uniqueness of $u_\eta(t; p)$), $f_P^{(\eta)}$ is continuously differentiable everywhere with exact gradient $\nabla f_P^{(\eta)}(p) = g_{\mathrm{int}}(p) + g_{\mathrm{atom}}(p)$, where
+\begin{equation}\label{eq:grad_smooth}
+  g_{\mathrm{int}}(p) \;:=\; \int_0^1 w(t)\, R_t^\top u_\eta(t; p) \dd t,
+  \qquad
+  g_{\mathrm{atom}}(p) \;:=\; P(1)\, R_1^\top u_\eta(1; p) \;=\; -P(1)\, A u_\eta(1; p),
+\end{equation}
+and $\nabla\Phi_P^{(\eta)}(p) = \nabla f_P^{(\eta)}(p) - Sp$.
 
-\begin{lemma}[Inner-to-Outer Coupling and Cutting-Plane Complexity]\label{lem:prox_inner}
-For the hybrid $\ell_1^2 + \ell_2^2$ proximal subproblem~\eqref{eq:qp}:
+Crucially, even after $\ell_2$-smoothing, the entire curve $t \mapsto u_\eta(t; p)$ over $t \in [0, 1]$ is exact piecewise affine with at most $2n - 1$ pieces and exact polynomial integrals computable by $3$-point Simpson's rule with zero $t$-discretization error.
+
+\begin{lemma}[Exact Piecewise-Affine Path and Active-Set Oracle]\label{lem:smooth_path}
+Let $A \in ([0,1]\cap\Q)^{n\times n}$ have binary encoding length $L_A$, let $\eta \in \Q_{>0}$, and let $p \in \Delta_n \cap (1/N_{\mathrm{grid}})\mathbb{Z}^n$ be a rational grid strategy. Write $a_i(t) := \eta (R_t p)_i = \alpha_i - \beta_i t$, where $\alpha_i := \eta(Ap)_i$ and $\beta_i := 2\eta(Sp)_i$. Then:
 \begin{enumerate}
-  \item At every outer iteration $k$, the exact solution $(p_{\mathrm{qp}}^{(k+1)}, \eta^*, \mu^{(k)})$ of the convex QP~\eqref{eq:qp} satisfies
-  \begin{align}
-    r_w\bigl(\mu^{(k)};\, p_{\mathrm{qp}}^{(k+1)}\bigr) &= \delta_{\mathrm{in}}^{(k)}, \label{eq:coup_rw}\\
-    \varepsilon_{\mathrm{kkt}}\bigl(p_{\mathrm{qp}}^{(k+1)},\, \mu^{(k)}\bigr) &\le 4\,\|p_{\mathrm{qp}}^{(k+1)} - p^{(k)}\|_1, \label{eq:coup_kkt}\\
-    \Phi_P(p^{(k)}) - \Phi_P\bigl(p_{\mathrm{qp}}^{(k+1)}\bigr) &\ge \frac{1}{4}\,\|p_{\mathrm{qp}}^{(k+1)} - p^{(k)}\|_1^2 - \delta_{\mathrm{in}}^{(k)}. \label{eq:coup_desc}
-  \end{align}
-  \item For any target $\delta_{\mathrm{sub}} \in (0, 1)$, running a volumetric cutting-plane method~\cite{vaidya1996new,lee2015faster} (in real-RAM arithmetic) or the Gr\"otschel--Lov\'asz--Schrijver (GLS) ellipsoid method~\cite{grotschel1988geometric} (in the strict Turing bit model) on the $n$-dimensional epigraph domain $\Delta_n \times [-1, 2]$, followed by one exact solve of~\eqref{eq:qp}, certifies $\delta_{\mathrm{in}}^{(k)} \le \delta_{\mathrm{sub}}$ using at most
+  \item The unique simplex-projection multiplier $\tau(t)$ solving $\sum_{i=1}^n (a_i(t) - \tau(t))_+ = 1$ (so $u_\eta(t; p)_i = (a_i(t) - \tau(t))_+$) is \emph{convex} and piecewise linear on $[0, 1]$. Consequently, each coordinate $i \in [n]$ is strictly active on a single interval $\{t \in [0, 1] : a_i(t) > \tau(t)\}$, so $u_\eta(\cdot; p)$ is continuous and piecewise affine with at most $2n - 2$ interior breakpoints ($R \le 2n - 1$ pieces).
+  \item The exact breakpoint partition $0 = \tau_0 < \tau_1 < \cdots < \tau_R = 1$ and active sets $S_0, \dots, S_{R-1} \subseteq [n]$ are computable in $O(n^2\log n)$ exact rational operations, and each breakpoint $\tau_r$ and value $u_\eta(\tau_r; p)$ has bit-length $O(L_A + \log(\eta N_{\mathrm{grid}} n))$ (independent of $r$).
+  \item Merging $\{\tau_r\}_{r=0}^R$ with the $64$ profile knots yields a common partition $0 = c_0 < c_1 < \cdots < c_N = 1$ ($N \le 2n + 63$) on which $M_t^{(\eta)}(p)$ is quadratic in $t$, while $w(t)M_t^{(\eta)}(p)$, $2P(t)u_\eta(t; p)$, $w(t)R_t^\top u_\eta(t; p)$, and $\lambda_m(t)u_\eta(t; p)$ are polynomials of degree at most $3$. Applying $3$-point Simpson's rule cell-by-cell evaluates exact rational values of $\Phi_P^{(\eta)}(p)$, $\nabla\Phi_P^{(\eta)}(p)$,
   \[
-    O\!\left(n\log\frac{2n}{\delta_{\mathrm{sub}}}\right) \text{ (volumetric)}
-    \qquad\text{or}\qquad
-    O\!\left(n^2\log\frac{2n}{\delta_{\mathrm{sub}}}\right) \text{ (GLS ellipsoid)}
+    q_P^{(\eta)} \;:=\; \int_0^1 2 P(t)\, u_\eta(t; p) \dd t \;\in\; \Delta_n,
+    \qquad
+    q_m \;:=\; \int_0^1 \lambda_m(t)\, u_\eta(t; p) \dd t \;\in\; \Delta_n
+    \quad (m = 1, \dots, 24)
   \]
-  calls to the exact one-dimensional upper-envelope oracle.
+  in $O(n^2)$ rational operations with zero $t$-discretization error and bit-length $O(L_A + \log(\eta N_{\mathrm{grid}} n))$.
 \end{enumerate}
 \end{lemma}
 
 \begin{proof}
-(1) Write $d := p_{\mathrm{qp}}^{(k+1)} - p^{(k)}$ (so $\one^\top d = 0$ and $\|d\|_\infty \le \frac{1}{2}\|d\|_1$). At optimality of~\eqref{eq:qp}, $t^* = \|d\|_1$ and $\eta^* = \hat f_J(p_{\mathrm{qp}}^{(k+1)})$. Let $\mu^{(k)} \in \R_{\ge 0}^J$, $\lambda \in \R^n$, and $\gamma \ge 0$ be the optimal dual multipliers for the three constraint blocks of~\eqref{eq:qp}. KKT stationarity in $\eta$, $t$, and $(u^+, u^-)$ yields $\mu^{(k)} \in \Delta_J$ (with $\langle \bar g^{(k)}, p_{\mathrm{qp}}^{(k+1)}\rangle = \eta^*$, proving~\eqref{eq:coup_rw}), $\gamma = t^* = \|d\|_1$, and $|\lambda_i| \le \gamma = \|d\|_1$ for every $i \in [n]$; stationarity in $q \in \Delta_n$ yields $\langle \bar g^{(k)} - v_k + d + \lambda,\, q - p_{\mathrm{qp}}^{(k+1)}\rangle \ge 0$ for all $q \in \Delta_n$. Substituting $v_k - S p_{\mathrm{qp}}^{(k+1)} = -S d$, subtracting $\frac{1}{2}\one\one^\top d = 0$, and applying~\eqref{eq:L1_curv} together with $\|q - p_{\mathrm{qp}}^{(k+1)}\|_1 \le 2$ gives
-\begin{align*}
-  \bigl\langle \bar g^{(k)} - S p_{\mathrm{qp}}^{(k+1)},\, p_{\mathrm{qp}}^{(k+1)} - q \bigr\rangle
-  &\;\le\; \bigl(\|\lambda\|_\infty + \|d\|_\infty + \bigl\|\bigl(S - \tfrac{1}{2}\one\one^\top\bigr)d\bigr\|_\infty\bigr)\,\|q - p_{\mathrm{qp}}^{(k+1)}\|_1 \\*
-  &\;\le\; \bigl(1 + \tfrac{1}{2} + \tfrac{1}{2}\bigr)\|d\|_1 \cdot 2
-  \;=\; 4\|d\|_1,
-\end{align*}
-proving~\eqref{eq:coup_kkt}. Finally, $\hat\psi_{k, J}(p_{\mathrm{qp}}^{(k+1)}) \le \hat\psi_{k, J}(p^{(k)}) \le \psi_k(p^{(k)})$ gives $f_P(p^{(k)}) - f_P(p_{\mathrm{qp}}^{(k+1)}) + \langle v_k, d\rangle \ge \frac{1}{2}\|d\|_1^2 + \frac{1}{2}\|d\|_2^2 - \delta_{\mathrm{in}}^{(k)}$; adding $\frac{1}{2} d^\top S d \ge -\frac{1}{4}\|d\|_1^2$ from~\eqref{eq:L1_curv} yields~\eqref{eq:coup_desc}.
+(1) Define $F(t, \tau) := \sum_{i=1}^n (a_i(t) - \tau)_+$. Because each term $(t, \tau) \mapsto (\alpha_i - \beta_i t - \tau)_+$ is jointly convex in $(t, \tau)$, $F$ is jointly convex and its sublevel set $\{(t, \tau) : F(t, \tau) \le 1\}$ is convex. Since $\tau \mapsto F(t, \tau)$ is strictly decreasing wherever $F > 0$ and $F(t, \tau(t)) = 1$, we have $\{(t, \tau) : F(t, \tau) \le 1\} = \{(t, \tau) : \tau \ge \tau(t)\}$, which is the epigraph of $\tau$; hence $\tau$ is convex. For each $i \in [n]$, $\phi_i(t) := \tau(t) - a_i(t)$ is therefore convex, so $\{t \in [0, 1] : a_i(t) > \tau(t)\} = \{t \in [0, 1] : \phi_i(t) < 0\}$ is a single (possibly empty) interval $I_i \subseteq [0, 1]$. Every interior active-set change in $(0, 1)$ occurs at a left endpoint of some $I_i$ with $0 \notin I_i$ or a right endpoint of some $I_i$ with $1 \notin I_i$. Because $\sum_{i \in S(t)} (a_i(t) - \tau(t)) = 1$ forces $|S(0)| \ge 1$ and $|S(1)| \ge 1$, at most $n - 1$ coordinates can enter and at most $n - 1$ can leave in $(0, 1)$, giving at most $2n - 2$ interior breakpoints ($R \le 2n - 1$ pieces). On any piece where the active set $S$ is constant, $\tau(t) = \frac{1}{|S|}(\sum_{j \in S} a_j(t) - 1)$ and $u_\eta(t; p)_i = \mathbf{1}_{i \in S}(a_i(t) - \tau(t))$ are affine in $t$.
 
-(2) The feasible-ball argument verifying volume termination of the epigraph cutting-plane oracle (in both the single-simplex and polymatrix settings) is deferred to Appendix~\ref{app:cutting_plane}.
+(2) The explicit $O(n^2\log n)$ exact-rational active-set sweep (with exact tie resolution via right derivatives) and non-compounding bit-length analysis are given in Appendix~\ref{app:sweep}.
+
+(3) On each merged cell $[c_k, c_{k+1}]$, $u_\eta(t; p)$ is affine (degree $\le 1$), $w$ and each $\lambda_m$ are affine (degree $\le 1$), $P$ is quadratic (degree $\le 2$), and $R_t p$ is affine (degree $\le 1$). Thus $M_t^{(\eta)}(p) = u_\eta(t; p)^\top R_t p - \frac{1}{2\eta}\|u_\eta(t; p)\|_2^2$ has degree $\le 2$, so $w(t)M_t^{(\eta)}(p)$, $2P(t)u_\eta(t; p)$, $w(t)R_t^\top u_\eta(t; p)$, and $\lambda_m(t)u_\eta(t; p)$ all have degree $\le 3$. Because $3$-point Simpson's rule $\frac{h}{6}(F(0) + 4F(h/2) + F(h))$ is algebraically exact for every polynomial of degree at most $3$, summing across the $N \le 2n + 63$ cells evaluates $q_P^{(\eta)}$ and $q_1, \dots, q_{24}$ in $O(n N) = O(n^2)$ operations (absorbing the fixed constants $64$ and $24$), and evaluates $g_{\mathrm{int}}(p) = A^\top \int_0^1 w(t)(1-t) u_\eta(t; p)\dd t - A \int_0^1 w(t) t\, u_\eta(t; p)\dd t$ via two matrix-vector multiplies in $O(n^2)$ operations.
+\end{proof}
+
+\subsection{Exact Smoothed Integration by Parts and Hedged Closure}\label{sec:smoothed_ibp}
+
+Because $u_\eta(\cdot; p)$ is the exact continuous optimizer at $p$ itself, integration by parts holds as an exact algebraic identity with zero interior jump defect, and the Stieltjes endpoint atom drops out with the favorable sign.
+
+\begin{lemma}[Exact Smoothed IBP and Hedged Closure]\label{lem:smoothed_closure}
+For any $p \in \Delta_n$ and $\eta > 0$, let $q_P^{(\eta)}$ and $q_1, \dots, q_{24}$ be as in Lemma~\ref{lem:smooth_path}(3), and define the Frank--Wolfe duality gap
+\[
+  G_\eta(p) \;:=\; \max_{q \in \Delta_n} \bigl\langle \nabla\Phi_P^{(\eta)}(p),\, p - q \bigr\rangle
+  \;=\; \bigl\langle \nabla\Phi_P^{(\eta)}(p),\, p \bigr\rangle - \min_{i \in [n]} \bigl(\nabla\Phi_P^{(\eta)}(p)\bigr)_i \;\ge\; 0.
+\]
+Then:
+\begin{enumerate}
+  \item \textbf{Exact IBP and Euler inequality:} $f_P^{(\eta)}(p) + \langle Sp,\, q_P^{(\eta)} \rangle = M_0^{(\eta)}(p) \ge M_0(p) - \frac{1}{2\eta}$, and $\langle \nabla f_P^{(\eta)}(p),\, p \rangle \ge f_P^{(\eta)}(p)$.
+  \item \textbf{Boundary-atom nonpositivity:} $\langle g_{\mathrm{atom}}(p),\, q_P^{(\eta)} \rangle = -P(1)\,(q_P^{(\eta)})^\top A\, u_\eta(1; p) \le 0$.
+  \item \textbf{Hedged regret closure:}
+  \begin{equation}\label{eq:smoothed_reg_cert}
+    \min\!\Bigl(\Reg(p),\; \min_{m=1,\dots,24} \Reg(q_m)\Bigr)
+    \;\le\; c_{\mathrm{exact}} + \frac{G_\eta(p) + \frac{1}{2\eta}}{1 + Y_{\mathrm{rat}}}.
+  \end{equation}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) On any piece $(\tau_r, \tau_{r+1})$ where $u_\eta(t; p)$ is affine with constant active set $S$, the KKT condition gives $(R_t p)_i - \frac{1}{\eta}u_\eta(t; p)_i = \tau(t)/\eta$ for all $i \in S$, while $\frac{\dd}{\dd t}u_\eta(t; p)_i = 0$ for $i \notin S$ and $\sum_{i \in S} \frac{\dd}{\dd t}u_\eta(t; p)_i = 0$. Differentiating $M_t^{(\eta)}(p) = u_\eta(t; p)^\top R_t p - \frac{1}{2\eta}\|u_\eta(t; p)\|_2^2$ therefore yields
+\[
+  \frac{\dd}{\dd t} M_t^{(\eta)}(p)
+  \;=\; \left(\frac{\dd}{\dd t} u_\eta(t; p)\right)^{\!\top}\!\left(R_t p - \frac{1}{\eta}u_\eta(t; p)\right) + u_\eta(t; p)^\top \left(\frac{\dd}{\dd t} R_t p\right)
+  \;=\; -2(Sp)^\top u_\eta(t; p).
+\]
+Since $t \mapsto M_t^{(\eta)}(p)$ is continuous on $[0, 1]$ and quadratic on each merged cell $[c_k, c_{k+1}]$, integrating $\int_0^1 (-P'(t)) M_t^{(\eta)}(p)\dd t$ by parts cell-by-cell and telescoping gives
+\[
+  \int_0^1 w(t)\, M_t^{(\eta)}(p) \dd t
+  \;=\; P(0) M_0^{(\eta)}(p) - P(1) M_1^{(\eta)}(p) - \int_0^1 2 P(t)\,(Sp)^\top u_\eta(t; p)\dd t.
+\]
+Adding $P(1) M_1^{(\eta)}(p)$ to both sides and using $P(0) = 1$ gives $f_P^{(\eta)}(p) + \langle Sp, q_P^{(\eta)}\rangle = M_0^{(\eta)}(p) \ge M_0(p) - \frac{1}{2\eta}$. For Euler's inequality, every $t \in [0, 1]$ satisfies $\langle R_t^\top u_\eta(t; p), p\rangle = u_\eta(t; p)^\top R_t p \ge u_\eta(t; p)^\top R_t p - \frac{1}{2\eta}\|u_\eta(t; p)\|_2^2 = M_t^{(\eta)}(p)$; integrating against $w(t)\dd t + P(1)\delta_1$ yields $\langle \nabla f_P^{(\eta)}(p), p\rangle \ge f_P^{(\eta)}(p)$.
+
+(2) Immediate from $g_{\mathrm{atom}}(p) = -P(1) A u_\eta(1; p)$, $P(1) \ge 0$, $A \ge 0$, and $q_P^{(\eta)}, u_\eta(1; p) \in \Delta_n$.
+
+(3) Combining~(1),~(2), and $\langle \nabla\Phi_P^{(\eta)}(p),\, p - q_P^{(\eta)}\rangle \le G_\eta(p)$,
+\begin{align*}
+  \Reg(p) \;=\; M_0(p) - p^\top S p
+  &\;\le\; M_0^{(\eta)}(p) + \frac{1}{2\eta} - p^\top S p \\
+  &\;=\; \bigl(f_P^{(\eta)}(p) + \langle Sp, q_P^{(\eta)}\rangle\bigr) - p^\top S p + \frac{1}{2\eta} \\
+  &\;\le\; \bigl\langle \nabla f_P^{(\eta)}(p) - Sp,\, p - q_P^{(\eta)}\bigr\rangle + \bigl\langle \nabla f_P^{(\eta)}(p),\, q_P^{(\eta)}\bigr\rangle + \frac{1}{2\eta} \\
+  &\;\le\; G_\eta(p) + \bigl\langle g_{\mathrm{int}}(p),\, q_P^{(\eta)}\bigr\rangle + \frac{1}{2\eta}.
+\end{align*}
+Because $u_\eta(s; p)^\top A u_\eta(t; p) \in [0, 1]$, expanding $\langle g_{\mathrm{int}}(p), q_P^{(\eta)}\rangle$ exactly as in Theorem~\ref{thm:ibp}(2) and summing $\Reg(q_m) \le 1 - q_m^\top A q_m$ with weights $y_m$ gives
+\begin{align*}
+  \bigl\langle g_{\mathrm{int}}(p),\, q_P^{(\eta)}\bigr\rangle + \sum_{m=1}^{24} y_m\,\Reg(q_m)
+  &\;\le\; Y_{\mathrm{rat}} + \iint_{[0,1]^2} \bigl(K_P(s, t) - W_{\mathrm{rat}}(s, t)\bigr)\,\bigl(u_\eta(s; p)^\top A u_\eta(t; p)\bigr)\dd s \dd t \\
+  &\;\le\; Y_{\mathrm{rat}} + I_{\mathrm{ub}}.
+\end{align*}
+Adding the two inequalities and dividing by $1 + Y_{\mathrm{rat}}$ yields~\eqref{eq:smoothed_reg_cert}.
+\end{proof}
+
+\subsection{$\ell_1$-Smoothness and Grid-Rounded Frank--Wolfe Descent}\label{sec:fw}
+
+We now show that $\Phi_P^{(\eta)}$ is globally smooth in the simplex $\ell_1$-norm and that exact-rational Frank--Wolfe with non-sorting prefix-remainder rounding descends monotonically until $G_\eta(p) < \delta_{\mathrm{fw}}$.
+
+\begin{lemma}[$\ell_1$-Smoothness, Bounds, and Rounded Frank--Wolfe Descent]\label{lem:fw_smooth_descent}
+For any $n \ge 1$ and $\eta > 0$, set $L_1 := \frac{\eta n}{4} + \frac{1}{2} \ge \frac{1}{2}$. For all $p, q \in \Delta_n$ with $d := q - p$:
+\begin{enumerate}
+  \item \textbf{Potential and gradient bounds:} $\Phi_P^{(\eta)}(p) \in \bigl[-1 - \frac{1}{2\eta},\, \frac{1}{2}\bigr]$, $(\nabla\Phi_P^{(\eta)}(p))_i \in \bigl[-\frac{3}{2},\, \frac{1}{2}\bigr]$ for all $i \in [n]$, and $|\langle \nabla\Phi_P^{(\eta)}(p), d\rangle| \le \|d\|_1$ (hence $G_\eta(p) \in [0, 2]$).
+  \item \textbf{Exact $\ell_1$-smoothness:}
+  \begin{equation}\label{eq:L1_smooth}
+    \Phi_P^{(\eta)}(q) - \Phi_P^{(\eta)}(p) - \bigl\langle \nabla\Phi_P^{(\eta)}(p),\, d\bigr\rangle
+    \;\le\; \frac{L_1}{2}\|d\|_1^2.
+  \end{equation}
+  \item \textbf{Grid-rounded descent:} Let $i^* \in \arg\min_{i\in[n]}(\nabla\Phi_P^{(\eta)}(p))_i$, $G := G_\eta(p) = \langle \nabla\Phi_P^{(\eta)}(p),\, p - e_{i^*}\rangle$, $\gamma := \frac{G}{4 L_1} \in [0, 1]$, and $z := (1 - \gamma)p + \gamma e_{i^*} \in \Delta_n$. Define $p^+ = \mathrm{round}_{N_{\mathrm{grid}}}(z) \in \Delta_n$ by flooring $a_i := \lfloor N_{\mathrm{grid}} z_i \rfloor$, setting $r := N_{\mathrm{grid}} - \sum_{i=1}^n a_i \in \{0, \dots, n\}$, and outputting $p^+_i := (a_i + \mathbf{1}_{i \le r})/N_{\mathrm{grid}}$. Then $\|p^+ - z\|_1 \le n / N_{\mathrm{grid}}$; and whenever $G \ge \delta_{\mathrm{fw}} > 0$ and $n / N_{\mathrm{grid}} \le \delta_{\mathrm{fw}}^2 / (48 L_1)$,
+  \begin{equation}\label{eq:fw_descent}
+    \Phi_P^{(\eta)}(p^+) \;\le\; \Phi_P^{(\eta)}(p) - \frac{\delta_{\mathrm{fw}}^2}{16 L_1}.
+  \end{equation}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) For all $t \in [0, 1]$ and $p \in \Delta_n$, $(R_t p)_i \in [-t, 1-t]$ and $\|u\|_2^2 \in [0, 1]$, giving $M_t^{(\eta)}(p) \in [-t - \frac{1}{2\eta}, 1 - t]$. Integrating against the probability measure $w(t)\dd t + P(1)\delta_1$ (first moment $\frac{1}{2}$) yields $f_P^{(\eta)}(p) \in [-\frac{1}{2} - \frac{1}{2\eta}, \frac{1}{2}]$. Since $\frac{1}{2}p^\top S p \in [0, \frac{1}{2}]$, we obtain $\Phi_P^{(\eta)}(p) \in [-1 - \frac{1}{2\eta}, \frac{1}{2}]$. Likewise, $(R_t^\top u_\eta(t; p))_i \in [-t, 1-t]$ gives $(\nabla f_P^{(\eta)}(p))_i \in [-\frac{1}{2}, \frac{1}{2}]$; subtracting $(Sp)_i \in [0, 1]$ yields $(\nabla\Phi_P^{(\eta)}(p))_i \in [-\frac{3}{2}, \frac{1}{2}]$. Because $\one^\top d = 0$, shifting $\nabla\Phi_P^{(\eta)}(p)$ by $+\frac{1}{2}\one$ yields coordinates in $[-1, 1]$, so $|\langle \nabla\Phi_P^{(\eta)}(p), d\rangle| \le \|d\|_1$ and $G_\eta(p) \le \|p - e_{i^*}\|_1 \le 2$.
+
+(2) Fix $t \in [0, 1]$ and set $u_p := u_\eta(t; p)$, $u_q := u_\eta(t; q)$. By $\frac{1}{\eta}$-strong concavity of $u \mapsto u^\top R_t p - \frac{1}{2\eta}\|u\|_2^2$ on $\Delta_n$ around its maximizer $u_p$,
+\[
+  u_q^\top R_t p - \frac{1}{2\eta}\|u_q\|_2^2 \;\le\; M_t^{(\eta)}(p) - \frac{1}{2\eta}\|u_q - u_p\|_2^2.
+\]
+Adding $u_q^\top R_t d - u_p^\top R_t d$ and completing the square yields
+\[
+  M_t^{(\eta)}(q) - M_t^{(\eta)}(p) - \bigl\langle R_t^\top u_p,\, d\bigr\rangle
+  \;\le\; (u_q - u_p)^\top (R_t d) - \frac{1}{2\eta}\|u_q - u_p\|_2^2
+  \;\le\; \frac{\eta}{2}\|R_t d\|_2^2.
+\]
+Because every entry of $R_t = (1-t)A - t A^\top$ lies in $[-t, 1-t]$ (width $1$) and $\one^\top d = 0$, subtracting $(\frac{1}{2}-t)\one\one^\top$ gives $|(R_t d)_i| \le \frac{1}{2}\|d\|_1$ for every $i \in [n]$, whence $\|R_t d\|_2^2 \le \frac{n}{4}\|d\|_1^2$ and $M_t^{(\eta)}(q) - M_t^{(\eta)}(p) - \langle R_t^\top u_p, d\rangle \le \frac{\eta n}{8}\|d\|_1^2$. Integrating against $w(t)\dd t + P(1)\delta_1$ (total mass $1$) yields $f_P^{(\eta)}(q) - f_P^{(\eta)}(p) - \langle \nabla f_P^{(\eta)}(p), d\rangle \le \frac{\eta n}{8}\|d\|_1^2$. Meanwhile, $S - \frac{1}{2}\one\one^\top \in [-\frac{1}{2}, \frac{1}{2}]^{n\times n}$ gives $-\frac{1}{2}d^\top S d = -\frac{1}{2}d^\top(S - \frac{1}{2}\one\one^\top)d \le \frac{1}{4}\|d\|_1^2$. Adding the two bounds proves~\eqref{eq:L1_smooth}.
+
+(3) Since $a_i \le N_{\mathrm{grid}} z_i < a_i + 1$, summing gives $0 \le r = N_{\mathrm{grid}} - \sum_{i=1}^n a_i \le n$, so $p^+ \in \Delta_n$ and $|p^+_i - z_i| \le 1/N_{\mathrm{grid}}$ for every $i \in [n]$, yielding $\rho := \|p^+ - z\|_1 \le n / N_{\mathrm{grid}}$. Because $G \in [0, 2]$ and $4 L_1 \ge 2$, we have $\gamma = \frac{G}{4 L_1} \in [0, 1]$, so $z \in \Delta_n$ and $\|z - p\|_1 = \gamma\|e_{i^*} - p\|_1 \le 2\gamma$. Applying~\eqref{eq:L1_smooth} at $(p, z)$ gives
+\[
+  \Phi_P^{(\eta)}(z) - \Phi_P^{(\eta)}(p)
+  \;\le\; -\gamma G + \frac{L_1}{2}(2\gamma)^2
+  \;=\; -\frac{G^2}{8 L_1}.
+\]
+Applying~(1) and~\eqref{eq:L1_smooth} at $(z, p^+)$ gives $\Phi_P^{(\eta)}(p^+) - \Phi_P^{(\eta)}(z) \le \rho + \frac{L_1}{2}\rho^2$. Since $\delta_{\mathrm{fw}} \le G \le 2$ and $\rho \le \frac{\delta_{\mathrm{fw}}^2}{48 L_1}$, we have $L_1 \rho \le \frac{4}{48} = \frac{1}{12} < 4$, hence $\rho + \frac{L_1}{2}\rho^2 \le 3\rho \le \frac{\delta_{\mathrm{fw}}^2}{16 L_1}$. Combining the two inequalities yields $\Phi_P^{(\eta)}(p^+) - \Phi_P^{(\eta)}(p) \le -\frac{G^2}{8 L_1} + \frac{\delta_{\mathrm{fw}}^2}{16 L_1} \le -\frac{\delta_{\mathrm{fw}}^2}{16 L_1}$.
 \end{proof}
 
 \begin{algorithm}[t]
-\caption{Deterministic Polynomial-Time $< 1/5$ Symmetric Equilibrium Solver}\label{alg:prox_dc}
+\caption{Deterministic Exact-Rational $\ell_2$-Smoothed Frank--Wolfe Solver}\label{alg:smoothed_fw}
 \begin{algorithmic}[1]
 \Require Rational matrix $A \in ([0,1]\cap\Q)^{n\times n}$, target slack $\delta \in (0, 1)\cap\Q$, certified rational profile $(P, w, \{\lambda_m, y_m\}_{m=1}^{24})$ from~\eqref{eq:cert_params}--\eqref{eq:cert_bound}.
-\State Set $\varepsilon_{\mathrm{kkt}} \gets 0.9(1 + Y_{\mathrm{rat}})\delta$, $\varepsilon_{\mathrm{tel}} \gets 0.1(1 + Y_{\mathrm{rat}})\delta$, $\delta_{\mathrm{in}} \gets \min\!\bigl(\frac{w_{\min}\varepsilon_{\mathrm{tel}}^2}{4n},\; \frac{\varepsilon_{\mathrm{kkt}}^2}{128}\bigr)$, $N_{\mathrm{grid}} \gets \lceil 6n/\delta_{\mathrm{in}}\rceil$, $T \gets \lceil 192/\varepsilon_{\mathrm{kkt}}^2\rceil$.
-\State Initialize $p^{(0)} \gets \frac{1}{n}\one \in \Delta_n$, $p_{\mathrm{best}} \gets p^{(0)}$.
+\State Replace $\delta \gets 2^{-\lceil \log_2(1/\delta)\rceil}$ (preserving $\delta/2 < \delta_{\mathrm{new}} \le \delta$ with $O(\log(1/\delta))$ bit-length).
+\State Set $\delta_{\mathrm{fw}} \gets \frac{1 + Y_{\mathrm{rat}}}{2}\delta$, $\eta \gets \frac{1}{(1 + Y_{\mathrm{rat}})\delta}$, $L_1 \gets \frac{\eta n}{4} + \frac{1}{2}$, $N_{\mathrm{grid}} \gets \bigl\lceil \frac{48\, n\, L_1}{\delta_{\mathrm{fw}}^2} \bigr\rceil$, and $T \gets \bigl\lfloor \frac{16 L_1(\frac{3}{2} + \frac{1}{2\eta})}{\delta_{\mathrm{fw}}^2} \bigr\rfloor + 1$.
+\State Initialize $p^{(0)} \gets \mathrm{round}_{N_{\mathrm{grid}}}(\frac{1}{n}\one) \in \Delta_n$, $p_{\mathrm{best}} \gets p^{(0)}$.
 \For{$k = 0, 1, \dots, T - 1$}
-  \State Run the cutting-plane solver (Lemma~\ref{lem:prox_inner}(2)) with the exact 1D upper-envelope oracle to gap $\delta_{\mathrm{sub}} = \frac{1}{2}\delta_{\mathrm{in}}$.
-  \State Solve the exact convex QP~\eqref{eq:qp} for $(p_{\mathrm{qp}}^{(k+1)}, \mu^{(k)})$ and candidate strategies $\{\bar q_m^{(k)}\}_{m=1}^{24}$.
-  \State Update $p_{\mathrm{best}}$ to a minimum-regret strategy among $\{p_{\mathrm{best}},\, p_{\mathrm{qp}}^{(k+1)},\, \bar q_1^{(k)}, \dots, \bar q_{24}^{(k)}\}$.
-  \If{$\varepsilon_{\mathrm{kkt}}(p_{\mathrm{qp}}^{(k+1)}, \mu^{(k)}) \le \varepsilon_{\mathrm{kkt}}$} \textbf{break} \EndIf
-  \State Round $p^{(k+1)} \gets \mathrm{round}_{N_{\mathrm{grid}}}(p_{\mathrm{qp}}^{(k+1)}) \in \Delta_n$ (floor to $N_{\mathrm{grid}}^{-1}$ grid; add residual to coordinate $1$).
+  \State Trace the exact piecewise-affine trajectory $u_\eta(\cdot; p^{(k)})$ and compute exact rational $\nabla\Phi_P^{(\eta)}(p^{(k)})$ and hedging candidates $q_1^{(k)}, \dots, q_{24}^{(k)}$ via Lemma~\ref{lem:smooth_path}.
+  \State Update $p_{\mathrm{best}}$ to a minimum-regret strategy among $\{p_{\mathrm{best}},\, p^{(k)},\, q_1^{(k)}, \dots, q_{24}^{(k)}\}$.
+  \State Choose $i^* \in \arg\min_{i \in [n]} (\nabla\Phi_P^{(\eta)}(p^{(k)}))_i$ and set $G \gets \langle \nabla\Phi_P^{(\eta)}(p^{(k)}),\, p^{(k)} - e_{i^*}\rangle$.
+  \If{$G < \delta_{\mathrm{fw}}$} \textbf{break} \EndIf
+  \State Set $\gamma \gets \frac{G}{4 L_1}$, $z \gets (1 - \gamma)p^{(k)} + \gamma e_{i^*}$, and $p^{(k+1)} \gets \mathrm{round}_{N_{\mathrm{grid}}}(z) \in \Delta_n$.
 \EndFor
 \State \Return $p_{\mathrm{best}}$.
 \end{algorithmic}
@@ -203,31 +191,31 @@ proving~\eqref{eq:coup_kkt}. Finally, $\hat\psi_{k, J}(p_{\mathrm{qp}}^{(k+1)}) 
 \subsection{Main Algorithmic Guarantee}\label{sec:main_thm}
 
 \begin{theorem}[Deterministic Polynomial-Time $< 1/5$ Symmetric Algorithm]\label{thm:polytime}
-Let $A \in ([0,1]\cap\Q)^{n\times n}$ have binary encoding length $L_A$, and let $\delta \in (0, 1)\cap\Q$. Running Algorithm~\ref{alg:prox_dc}:
+Let $A \in ([0,1]\cap\Q)^{n\times n}$ have binary encoding length $L_A$, and let $\delta \in (0, 1)\cap\Q$. Running Algorithm~\ref{alg:smoothed_fw}:
 \begin{enumerate}
   \item returns an exact rational symmetric strategy $p_{\mathrm{best}} \in \Delta_n$ satisfying
   \[
     \Reg(p_{\mathrm{best}}) \;\le\; c_{\mathrm{exact}} + \delta \;\le\; 0.199972424893 + \delta
   \]
-  within at most $T \le \lceil 192 / \varepsilon_{\mathrm{kkt}}^2 \rceil = O(1/\delta^2)$ outer iterations, independent of $n$ (strictly below $1/5$ for any $\delta < 2.7575\times 10^{-5}$);
-  \item in the real-RAM volumetric cutting-plane model~\cite{vaidya1996new,lee2015faster}, makes at most $O\bigl(\frac{n}{\delta^2}\log\frac{n}{\delta}\bigr)$ calls to the $O(n^2 + n\log n)$ exact upper-envelope oracle (independent of $L_A$);
-  \item in the strict Turing-machine bit model (using the GLS ellipsoid method~\cite{grotschel1988geometric} and exact convex QP solving~\cite{kozlov1980polynomial}), makes at most $O\bigl(\frac{n^2}{\delta^2}\log\frac{n}{\delta}\bigr)$ oracle calls and runs in deterministic time $\mathrm{poly}(n, 1/\delta, L_A)$---hence deterministic $\mathrm{poly}(n, L_A)$ time for any fixed strict $< 1/5$ guarantee.
+  (strictly below $1/5$ whenever $0 < \delta < 2.7575\times 10^{-5}$) within at most $T = O(n / \delta^3)$ Frank--Wolfe iterations;
+  \item uses only elementary rational arithmetic---with no ellipsoid method, cutting-plane oracle, or quadratic-programming subroutine---performing $O\bigl(\frac{n^3 \log n}{\delta^3}\bigr)$ exact rational operations on numbers of binary encoding length $O(L_A + \log(n/\delta))$, and therefore runs in deterministic time $\mathrm{poly}(n, 1/\delta, L_A)$ in the strict Turing-machine bit model (hence deterministic $\mathrm{poly}(n, L_A)$ time for any fixed strict $< 1/5$ guarantee).
 \end{enumerate}
 \end{theorem}
 
 \begin{proof}
-At iteration $k$, flooring each entry of $p_{\mathrm{qp}}^{(k+1)}$ to a multiple of $N_{\mathrm{grid}}^{-1}$ and adding the nonnegative residual $E < n / N_{\mathrm{grid}}$ to coordinate $1$ produces $p^{(k+1)} \in \Delta_n$ with $\|p^{(k+1)} - p_{\mathrm{qp}}^{(k+1)}\|_1 \le 2E < \frac{2n}{N_{\mathrm{grid}}} \le \frac{\delta_{\mathrm{in}}}{3}$. Since $\|g\|_\infty \le \frac{1}{2}$ for every $g \in \partial f_P$ and $|\frac{1}{2}p^\top S p - \frac{1}{2}q^\top S q| = |\langle S\frac{p+q}{2} - \frac{1}{2}\one,\, p - q\rangle| \le \frac{1}{2}\|p - q\|_1$, the potential $\Phi_P$ is $1$-Lipschitz in $\|\cdot\|_1$ on $\Delta_n$, giving $|\Phi_P(p^{(k+1)}) - \Phi_P(p_{\mathrm{qp}}^{(k+1)})| \le \frac{1}{3}\delta_{\mathrm{in}} < \frac{1}{2}\delta_{\mathrm{in}}$. Combining this with~\eqref{eq:coup_desc} at $\delta_{\mathrm{in}}^{(k)} \le \frac{1}{2}\delta_{\mathrm{in}}$ yields the rounded-iterate descent
+(1) Suppose for contradiction that $G_\eta(p^{(k)}) \ge \delta_{\mathrm{fw}}$ for every $k = 0, 1, \dots, T - 1$. By Lemma~\ref{lem:fw_smooth_descent}(3) and the choice $N_{\mathrm{grid}} \ge 48 n L_1 / \delta_{\mathrm{fw}}^2$, telescoping~\eqref{eq:fw_descent} over $k = 0, \dots, T - 1$ gives
 \[
-  \Phi_P(p^{(k)}) - \Phi_P(p^{(k+1)}) \;\ge\; \frac{1}{4}\,\|p_{\mathrm{qp}}^{(k+1)} - p^{(k)}\|_1^2 - \delta_{\mathrm{in}}.
+  \Phi_P^{(\eta)}(p^{(T)}) \;\le\; \Phi_P^{(\eta)}(p^{(0)}) - T \cdot \frac{\delta_{\mathrm{fw}}^2}{16 L_1}.
 \]
-Telescoping over $k = 0, \dots, T - 1$ (using $\Delta_\Phi < \frac{3}{2}$ and $T \ge 192/\varepsilon_{\mathrm{kkt}}^2$, so $\Delta_\Phi/T < \varepsilon_{\mathrm{kkt}}^2/128$) guarantees an index $k^* < T$ with
+By Lemma~\ref{lem:fw_smooth_descent}(1), $\Phi_P^{(\eta)}(p^{(0)}) - \Phi_P^{(\eta)}(p^{(T)}) \le \frac{1}{2} - (-1 - \frac{1}{2\eta}) = \frac{3}{2} + \frac{1}{2\eta}$, which contradicts $T > \frac{16 L_1(\frac{3}{2} + \frac{1}{2\eta})}{\delta_{\mathrm{fw}}^2}$. Hence there exists an iterate $k^* < T$ with $G_\eta(p^{(k^*)}) < \delta_{\mathrm{fw}}$. At iteration $k^*$, Lemma~\ref{lem:smoothed_closure}(3) guarantees that one of $\{p^{(k^*)}, q_1^{(k^*)}, \dots, q_{24}^{(k^*)}\}$ satisfies
 \[
-  \frac{1}{4}\,\|p_{\mathrm{qp}}^{(k^*+1)} - p^{(k^*)}\|_1^2
-  \;\le\; \frac{\Delta_\Phi}{T} + \delta_{\mathrm{in}}
-  \;\le\; \frac{\varepsilon_{\mathrm{kkt}}^2}{128} + \frac{\varepsilon_{\mathrm{kkt}}^2}{128}
-  \;=\; \frac{\varepsilon_{\mathrm{kkt}}^2}{64}.
+  \Reg(p_{\mathrm{out}}) \;\le\; c_{\mathrm{exact}} + \frac{\delta_{\mathrm{fw}} + \frac{1}{2\eta}}{1 + Y_{\mathrm{rat}}} \;=\; c_{\mathrm{exact}} + \delta_{\mathrm{new}} \;\le\; c_{\mathrm{exact}} + \delta.
 \]
-Multiplying by $64$ and applying~\eqref{eq:coup_kkt} ($\varepsilon_{\mathrm{kkt}}^2 \le 16\|d\|_1^2 = 64\cdot\frac{1}{4}\|d\|_1^2$) yields $\varepsilon_{\mathrm{kkt}}(p_{\mathrm{qp}}^{(k^*+1)}, \mu^{(k^*)}) \le \varepsilon_{\mathrm{kkt}}$, so the algorithm terminates on or before iteration $k^*$. At termination,~\eqref{eq:coup_rw} and $\delta_{\mathrm{in}} \le w_{\min}\varepsilon_{\mathrm{tel}}^2 / (4n)$ give $2\sqrt{n/w_{\min}}\,\sqrt{r_w} \le \varepsilon_{\mathrm{tel}}$, and Lemma~\ref{lem:closure} certifies Claim~(1) because $(\varepsilon_{\mathrm{kkt}} + \varepsilon_{\mathrm{tel}})/(1 + Y_{\mathrm{rat}}) = \delta$.
+Since $\eta = \Theta(1/\delta)$, $\delta_{\mathrm{fw}} = \Theta(\delta)$, and $L_1 = \Theta(n/\delta)$, we have $T = O(n / \delta^3)$ and $N_{\mathrm{grid}} = O(n^2 / \delta^3)$.
 
-For Claims~(2)--(3), $\delta_{\mathrm{sub}} = \frac{1}{2}\delta_{\mathrm{in}} = \Omega(\delta^2/n)$, so Lemma~\ref{lem:prox_inner}(2) requires $O(n\log(n/\delta))$ volumetric calls or $O(n^2\log(n/\delta))$ ellipsoid calls per outer iteration; multiplying by $T = O(1/\delta^2)$ yields the stated oracle counts. Across all $T$ rounds, every seed $p^{(k)}$ has fixed denominator $N_{\mathrm{grid}} = \lceil 6n/\delta_{\mathrm{in}}\rceil$ (bit-length $O(\log(n/\delta))$), preventing denominator growth across iterations, and standard GLS rational query rounding~\cite{grotschel1988geometric} bounds every query and returned cut to bit-length $\mathrm{poly}(n, \log(1/\delta), L_A)$ independent of $k$. Each convex (PSD) quadratic program~\eqref{eq:qp} has $3n + 2$ variables and $J + 3n + 2 = O(n^2\log(n/\delta))$ linear constraints and is solved exactly in deterministic polynomial bit-complexity by Kozlov, Tarasov, and Khachiyan~\cite{kozlov1980polynomial}.
+(2) Step~1 ensures $\delta_{\mathrm{new}}$ has bit-length $O(\log(1/\delta))$, so $\eta$, $\delta_{\mathrm{fw}}$, $L_1$, and $N_{\mathrm{grid}}$ all have bit-length $O(\log(n/\delta))$. Every iterate $p^{(k)}$ lies on the $(1/N_{\mathrm{grid}})\mathbb{Z}_{\ge 0}^n \cap \Delta_n$ grid, preventing denominator growth across iterations. By Lemma~\ref{lem:smooth_path}(2--3), each iteration executes $O(n^2\log n)$ exact rational operations to trace $u_\eta(\cdot; p^{(k)})$ and compute $\nabla\Phi_P^{(\eta)}(p^{(k)})$ and $q_1^{(k)}, \dots, q_{24}^{(k)}$, plus $O(n^2)$ operations to evaluate the exact regrets of the $25$ candidates and perform the grid-rounded Frank--Wolfe update; every intermediate rational number has binary encoding length $O(L_A + \log(n/\delta))$. Multiplying by $T = O(n/\delta^3)$ yields $O\bigl(\frac{n^3\log n}{\delta^3}\bigr)$ elementary rational operations and deterministic Turing-machine runtime $\mathrm{poly}(n, 1/\delta, L_A)$.
 \end{proof}
+
+\begin{remark}[Pure-Stdlib Lean~4 Verification]
+The complete exact-rational proof chain of Lemmas~\ref{lem:smoothed_closure}--\ref{lem:fw_smooth_descent} and Theorem~\ref{thm:polytime}(1)---including non-sorting simplex grid rounding, $\ell_1$-smoothness, exact degree-$\le 3$ Simpson integration and algebraic IBP, telescoping termination, boundary-atom nonpositivity, the exact $3\times 3$-per-cell tensor-Simpson bilinear kernel identity, the biquadratic Bernstein upper bound, and end-to-end hedged regret closure (\texttt{smoothed\_fw\_end\_to\_end})---is kernel-verified in pure Lean~4.36.0 standard library (\texttt{lean/SymmetricNash/SmoothedFW.lean}, zero \texttt{sorry}, zero \texttt{native\_decide}, standard axioms only); see Appendix~\ref{app:cert} for the exact formalization boundary.
+\end{remark}

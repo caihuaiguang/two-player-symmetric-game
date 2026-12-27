@@ -29,7 +29,7 @@ Let $G = (V, E)$ be any edge-uniform undirected polymatrix game with $A_{ab} \in
     \min\!\left(\tfrac{1}{D}\sum_{a \in V} d_a\,\Reg_a(p^*),\; \inf_{\alpha \in (0, 1/2]} \tfrac{1}{D}\sum_{a \in V} d_a\,\Reg_a(q_\alpha)\right)
     \le c_{\mathrm{cf}} = 0.199945616645\ldots < \tfrac{1}{5}.
   \end{equation}
-  \item \textbf{Deterministic polynomial-time algorithm:} With the certified rational profile~\eqref{eq:cert_params}--\eqref{eq:cert_bound}, running Algorithm~\ref{alg:prox_dc} on $\mathcal{X}$ with the degree-weighted block proximal regularizer $\frac{1}{2}\sum_{a \in V}\frac{d_a}{D}(\|q_a - p_a^{(k)}\|_1^2 + \|q_a - p_a^{(k)}\|_2^2)$, grid denominator $N_{\mathrm{grid}} := \lceil 6N/\delta_{\mathrm{in}}\rceil$ applied per player block, and $T \le \lceil 192/\varepsilon_{\mathrm{kkt}}^2\rceil = O(1/\delta^2)$ outer steps returns in deterministic time $\mathrm{poly}(N, 1/\delta, L_A)$ a rational profile $\hat p \in \mathcal{X}$ satisfying
+  \item \textbf{Deterministic polynomial-time algorithm:} With the certified rational profile~\eqref{eq:cert_params}--\eqref{eq:cert_bound} and $N_{\max} := \max_{a \in V} n_a$, running the block $\ell_2$-smoothed Frank--Wolfe analogue of Algorithm~\ref{alg:smoothed_fw} on $\mathcal{X}$ with $L_{\mathrm{poly}} := \frac{\eta N_{\max}}{4} + \frac{1}{2}$, per-player grid denominator $N_{\mathrm{grid}} := \lceil 48 N_{\max} L_{\mathrm{poly}} / \delta_{\mathrm{fw}}^2 \rceil$, and $T = O(N_{\max}/\delta^3)$ iterations performs $O\bigl(\frac{N_{\max} N^2\log N}{\delta^3}\bigr)$ elementary rational operations of bit-length $O(L_A + \log(N/\delta))$ (deterministic time $\mathrm{poly}(N, 1/\delta, L_A)$) and returns a rational profile $\hat p \in \mathcal{X}$ satisfying
   \begin{equation}\label{eq:poly_algo}
     \frac{1}{D}\sum_{a \in V} d_a\,\Reg_a(\hat p) \;\le\; c_{\mathrm{exact}} + \delta \;\le\; 0.199972424893 + \delta.
   \end{equation}
@@ -52,28 +52,17 @@ using $u_a(s)^\top A_{ba}^\top u_b(t) = u_b(t)^\top A_{ba} u_a(s)$ and relabelin
 
 (1) Since $\frac{\dd}{\dd t} M_t^{(a)}(p^*_{-a}) = -u_a(t)^\top(v_a(p^*) + \tilde v_a(p^*))$ almost everywhere, integrating by parts per player and summing with weights $d_a/D$ yields $f_{\mathrm{poly}}(p^*) \ge \frac{1}{D}\sum_{a \in V} d_a M_0^{(a)}(p^*_{-a}) - \langle \nabla Q_{\mathrm{poly}}(p^*), q_P \rangle$. Combining with Clarke stationarity at $q_P$ and prefix hedging proves~\eqref{eq:poly_cf} identically to Theorem~\ref{thm:cf}.
 
-(2) Applying Lemma~\ref{lem:holder}(3) to each player $a$'s $1$D upper envelope ($R_a \le n_a$ pieces, slopes in $[-2, 0]$) and Cauchy--Schwarz across $a \in V$ with $d_a/D \le 1$ gives
+(2) Replace each player's support function by $M_t^{(a,\eta)}(p_{-a}) := \max_{u_a \in \Delta_{n_a}}\{u_a^\top r_t^{(a)}(p) - \frac{1}{2\eta}\|u_a\|_2^2\}$, where $r_t^{(a)}(p) := (1-t)v_a(p) - t\tilde v_a(p)$, and define the smoothed potential with endpoint atom
 \[
-  \sum_{a \in V}\frac{d_a}{D} E_{\mathrm{IBP}}^{(a)}(j; p)
-  \;\le\; \frac{2}{\sqrt{w_{\min}}}\sqrt{\sum_{a \in V}\frac{d_a n_a}{D}}\,\sqrt{\sum_{a \in V}\frac{d_a}{D} r_w^{(a)}(j; p)}
-  \;\le\; 2\sqrt{\frac{N}{w_{\min}}}\,\sqrt{r_w^{\mathrm{poly}}(j; p)}.
+  \Phi_{\mathrm{poly}}^{(\eta)}(p) \;:=\; \frac{1}{D}\sum_{a \in V} d_a\left(\int_0^1 w(t)\,M_t^{(a,\eta)}(p_{-a})\dd t + P(1)\,M_1^{(a,\eta)}(p_{-a})\right) - Q_{\mathrm{poly}}(p).
 \]
-For any tangent displacement $d = (d_a)_{a \in V}$ with $\one_{n_a}^\top d_a = 0$, subtracting $\one_{n_a}\one_{n_b}^\top$ from $A_{ab} + A_{ba}^\top \in [0, 2]^{n_a \times n_b}$ gives entries in $[-1, 1]$, whence AM--GM yields
+For any tangent displacement $d = (d_a)_{a \in V}$ with $\one_{n_a}^\top d_a = 0$, every edge matrix $(1-t)A_{ab} - t A_{ba}^\top$ has entries in $[-t, 1-t]$ (width $1$), so $\|r_t^{(a)}(q) - r_t^{(a)}(p)\|_\infty \le \frac{1}{2 d_a}\sum_{b\sim a}\|d_b\|_1$ and $\|r_t^{(a)}(q) - r_t^{(a)}(p)\|_2^2 \le \frac{n_a}{4}(\frac{1}{d_a}\sum_{b\sim a}\|d_b\|_1)^2 \le \frac{N_{\max}}{4 d_a}\sum_{b\sim a}\|d_b\|_1^2$ by Jensen's inequality. Summing $\frac{\eta}{2}\|r_t^{(a)}(q) - r_t^{(a)}(p)\|_2^2$ with weights $d_a/D$ yields $\ell_1$-smoothness of the convex part with constant $\frac{\eta N_{\max}}{4}$ in the degree-weighted norm $\|d\|_{D,1}^2 := \sum_{a \in V}\frac{d_a}{D}\|d_a\|_1^2$. Meanwhile, subtracting $\one_{n_a}\one_{n_b}^\top$ from $A_{ab} + A_{ba}^\top \in [0, 2]^{n_a \times n_b}$ gives entries in $[-1, 1]$, whence AM--GM yields
 \[
   \bigl|Q_{\mathrm{poly}}(d)\bigr|
   \;\le\; \frac{1}{2D}\sum_{\{a,b\}\in E}\|d_a\|_1\|d_b\|_1
-  \;\le\; \frac{1}{4}\sum_{a \in V}\frac{d_a}{D}\|d_a\|_1^2,
-  \qquad
-  \bigl\|(\nabla Q_{\mathrm{poly}}(d))_a\bigr\|_\infty
-  \;\le\; \frac{1}{2D}\sum_{b \sim a}\|d_b\|_1.
+  \;\le\; \frac{1}{4}\sum_{a \in V}\frac{d_a}{D}\|d_a\|_1^2.
 \]
-Hence the degree-weighted block regularizer $\frac{1}{2}\sum_{a \in V}\frac{d_a}{D}(\|d_a\|_1^2 + \|d_a\|_2^2)$ achieves descent $\Phi_{\mathrm{poly}}(p^{(k)}) - \Phi_{\mathrm{poly}}(p_{\mathrm{qp}}^{(k+1)}) \ge \frac{1}{4}\sum_{a \in V}\frac{d_a}{D}\|d_a\|_1^2 - \delta_{\mathrm{in}}^{(k)}$, while KKT optimality of the corresponding exact convex QP (with block multipliers $\|\lambda_a\|_\infty \le \frac{d_a}{D}\|d_a\|_1$ and $\|d_a\|_\infty \le \frac{1}{2}\|d_a\|_1$) yields
-\[
-  \varepsilon_{\mathrm{kkt}}\bigl(p_{\mathrm{qp}}^{(k+1)},\, \mu^{(k)}\bigr)
-  \;\le\; 4\sum_{a \in V}\frac{d_a}{D}\|d_a\|_1
-  \;\le\; 4\sqrt{\sum_{a \in V}\frac{d_a}{D}\|d_a\|_1^2}
-\]
-by Cauchy--Schwarz. Since $\Delta_{\Phi_{\mathrm{poly}}} < \frac{3}{2}$ and $\Phi_{\mathrm{poly}}$ is $1$-Lipschitz in $\|\cdot\|_1$ on $\mathcal{X}$, the cutting-plane inner solver (Appendix~\ref{app:cutting_plane}) on $\mathcal{X} \times [-1, 2]$ and per-player $N_{\mathrm{grid}}^{-1}$ rounding complete the proof identically to Theorem~\ref{thm:polytime}.
+Thus $\Phi_{\mathrm{poly}}^{(\eta)}(q) - \Phi_{\mathrm{poly}}^{(\eta)}(p) - \langle\nabla\Phi_{\mathrm{poly}}^{(\eta)}(p), d\rangle \le \frac{L_{\mathrm{poly}}}{2}\|d\|_{D,1}^2$ with $L_{\mathrm{poly}} = \frac{\eta N_{\max}}{4} + \frac{1}{2}$, while $\Phi_{\mathrm{poly}}^{(\eta)}(p) \in [-1 - \frac{1}{2\eta}, \frac{1}{2}]$, $(\nabla_{p_b}\Phi_{\mathrm{poly}}^{(\eta)}(p))_i \in \frac{d_b}{D}[-\frac{3}{2}, \frac{1}{2}]$, and $|\langle\nabla\Phi_{\mathrm{poly}}^{(\eta)}(p), d\rangle| \le \sum_{b\in V}\frac{d_b}{D}\|d_b\|_1 \le 2$ (attained at the product vertex $s_b = e_{i_b^*}$ minimizing $(\nabla_{p_b}\Phi_{\mathrm{poly}}^{(\eta)}(p))_i$). Taking step size $\gamma = \frac{G}{4 L_{\mathrm{poly}}} \in [0, 1]$ and applying per-player floor-plus-prefix-remainder rounding onto $(1/N_{\mathrm{grid}})\mathbb{Z}_{\ge 0}^{n_a}\cap\Delta_{n_a}$ satisfies $\|p_a^+ - z_a\|_1 \le n_a/N_{\mathrm{grid}} \le N_{\max}/N_{\mathrm{grid}}$, hence $\sum_a \frac{d_a}{D}\|p_a^+ - z_a\|_1 \le \frac{N_{\max}}{N_{\mathrm{grid}}}$ and $\|p^+ - z\|_{D,1}^2 \le (\frac{N_{\max}}{N_{\mathrm{grid}}})^2$. Every bound in Lemmas~\ref{lem:smoothed_closure}--\ref{lem:fw_smooth_descent} and Theorem~\ref{thm:polytime} therefore transfers verbatim with $n$ replaced by $N_{\max}$ (exact per-player IBP, boundary-atom nonpositivity $-\frac{P(1)}{D}\sum_{a\in V}\sum_{b\sim a}(q_P^{(\eta)})_b^\top A_{ba} u_a^{(\eta)}(1) \le 0$, and independent $O(n_a^2\log n_a)$ active-set sweeps per player totaling $O(N^2\log N)$ per iteration), yielding~\eqref{eq:poly_algo} in $O(\frac{N_{\max} N^2\log N}{\delta^3})$ elementary rational operations.
 \end{proof}
 
 \subsection{Unilateral Best-Response Mixing Repair and Max-Regret Corollaries}
