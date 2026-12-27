@@ -3,9 +3,9 @@
 > [!IMPORTANT]
 > **Provenance & Honesty Notice**
 >
-> - **Generated entirely by AI:** Every mathematical derivation, proof, exact rational certificate, Lean 4 proof script, verification script, and line of manuscript text in this repository was generated entirely by **`gemini-4-neon`**, prompted by **Huaiguang Cai**.
-> - **Verification & comprehension:** Huaiguang Cai made every reasonable effort to check correctness through independent Python verification scripts, zero-floating-point exact rational certificates, and a pure-stdlib Lean 4 formalization of the core algebraic, discrete, and interval proofs, yet many technical details remain difficult for them to follow line by line. Please verify independently before citing or building on these claims.
-> - **Not the limit of the problem:** Huaiguang Cai does **not** believe `0.199...` is the true polynomial-time limit of symmetric approximate Nash equilibria. As shown in Appendix D, the `~0.1999` floor is a structural ceiling of the *single-profile scalar-kernel* template studied here, not a hardness barrier for symmetric games.
+> - **Generated entirely by AI:** Every mathematical derivation, proof, exact rational certificate, Lean 4 proof script, verification script, and line of manuscript text in this repository was generated entirely by **`gemini-4-neon`**.
+> - **Verification & comprehension:** I made every reasonable effort to check correctness through independent Python verification scripts, zero-floating-point exact rational certificates, and a pure-stdlib Lean 4 formalization of the core algebraic, discrete, and interval proofs, yet many technical details remain difficult for me to follow line by line. Please verify independently before citing or building on these claims.
+> - **Not the limit of the problem:** I do **not** believe `0.199...` is the true polynomial-time limit of symmetric approximate Nash equilibria. As shown in Appendix D, the `~0.1999` floor is a structural ceiling of the *single-profile scalar-kernel* template studied here, not a hardness barrier for symmetric games.
 > - **Purpose:** The goal of this repository is to share a completely reproducible pipeline (manuscript source, exact certificates, Lean 4 formalization, and standalone verification code) to advance understanding of approximate Nash equilibria—even if most readers of these materials turn out to be AI systems.
 
 ---
