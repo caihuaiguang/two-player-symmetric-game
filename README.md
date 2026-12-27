@@ -16,7 +16,9 @@
 
 **Goal.** Compute in **deterministic polynomial time** a **symmetric** strategy profile $(p, p)$—meaning both players use the *same* mixed strategy $p \in \Delta_n$—whose additive unilateral regret is as small as possible:
 
-$$\mathrm{Reg}(p) \;:=\; \max_{i \in [n]} (Ap)_i - p^\top A p \;\in\; [0, 1].$$
+```math
+\mathrm{Reg}(p) := \max_{i \in [n]} (Ap)_i - p^\top A p \in [0, 1].
+```
 
 A strategy $p$ with $\mathrm{Reg}(p) \le \varepsilon$ is called a **symmetric $\varepsilon$-approximate Nash equilibrium**: neither player can gain more than $\varepsilon$ by unilaterally switching to any other action.
 
@@ -36,9 +38,11 @@ the asymmetric pair $(e_1, e_2)$ is an exact Nash equilibrium (regret $0$), yet 
 
 **What this work achieves.** We break the $1/5$ barrier with a deterministic exact-rational polynomial-time algorithm guaranteeing
 
-$$\mathrm{Reg}(p) \;\le\; 0.19997243 + \delta \;<\; \frac{1}{5}$$
+```math
+\mathrm{Reg}(p) \le 0.19997243 + \delta < \frac{1}{5}
+```
 
-for any rational $\delta > 0$ (improving the previous best symmetric guarantee by more than $0.092$).
+for any rational $\delta \gt 0$ (improving the previous best symmetric guarantee by more than $0.092$).
 
 ---
 
@@ -51,9 +55,9 @@ for any rational $\delta > 0$ (improving the previous best symmetric guarantee b
 | Kontogiannis–Spirakis (2011) | Prior SOTA (poly-time) | $1/3 + \delta \approx 0.33333 + \delta$ | Direct symmetric regret descent | Literature |
 | Soleymani–Jaillet–Farina (2026) | Prior SOTA (poly-time) | $1 - 1/\sqrt{2} + \delta \approx 0.29289 + \delta$ | Symmetric Repair-LP (tight for that template, Wang 2026) | Literature |
 | **Corollary 2.4** (Warm-up) | Exact stationary point (analytic) | $\le 2e^{-2} \approx 0.27067$ | Exponentially weighted potential $P(t) = e^{-2t}$; 3-line proof, no hedging | Analytic (paper §2) |
-| **Theorem 3.3** (Closed-form bound) | Exact stationary point (analytic) | $\mathbf{\le 0.19994562 < 1/5}$ | Three-piece power-law potential ($\gamma = 20/17, t_1 = 7/8$) + prefix hedging; elementary closed-form integrals | `verify/verify_closed_form_lt02.py`<br>`lean/SymmetricNash/ClosedFormCert.lean` |
+| **Theorem 3.3** (Closed-form bound) | Exact stationary point (analytic) | $\mathbf{\le 0.19994562 \lt 1/5}$ | Three-piece power-law potential ($\gamma = 20/17, t_1 = 7/8$) + prefix hedging; elementary closed-form integrals | `verify/verify_closed_form_lt02.py`<br>`lean/SymmetricNash/ClosedFormCert.lean` |
 | **Theorem 3.4** (Kernel optimality) | Structural optimality | Optimal $W^* = W_{\mathrm{pre}}$ | 5-line proof that prefix hedging uniquely attains the best possible bound over all symmetric hedging kernels | Analytic (paper §3)<br>`lean/SymmetricNash/KernelOpt.lean` |
-| **Theorem 4.4** (**Main algorithm**) | **Deterministic poly-time algorithm** (exact rational Turing machine) | **$\mathbf{\le 0.19997243 + \delta < 1/5}$** | Smooth rational spline profile (64 knots, 24 hedging densities) + exact 1D upper-envelope oracle + proximal DC solver ($O(1/\delta^2)$ outer iterations) | `verify/verify_rational_profile_cert.py`<br>`lean/SymmetricNash/{SignedIBP,KernelClosure}.lean` |
+| **Theorem 4.4** (**Main algorithm**) | **Deterministic poly-time algorithm** (exact rational Turing machine) | $\mathbf{\le 0.19997243 + \delta \lt 1/5}$ | Smooth rational spline profile (64 knots, 24 hedging densities) + exact 1D upper-envelope oracle + proximal DC solver ($O(1/\delta^2)$ outer iterations) | `verify/verify_rational_profile_cert.py`<br>`lean/SymmetricNash/{SignedIBP,KernelClosure}.lean` |
 
 > **Why are there two `< 1/5` numbers (`0.19994562` vs. `0.19997243 + δ`)?**
 > - **Theorem 3.3 (`0.19994562`)** analyzes an *exact* Clarke stationary point of a clean closed-form power-law potential with irrational exponents ($\gamma = 20/17$, $\beta \approx 0.165$). It gives the shortest, tightest analytic proof.
@@ -63,9 +67,9 @@ for any rational $\delta > 0$ (improving the previous best symmetric guarantee b
 
 | Result | Setting | Guarantee | Notes | Verification |
 | :--- | :--- | :---: | :--- | :--- |
-| **Theorem C.1** (Polymatrix average regret) | Undirected graph $G=(V,E)$ where every edge shares a symmetric game $A \in [0,1]^{n\times n}$; players choose strategies $(p_v)_{v \in V}$ | Degree-weighted average regret $\le 0.19997243 + \delta < 1/5$ | Same scalar-kernel potential applied to the normalized adjacency matrix (poly-time, $O(1/\delta^2)$ outer steps) | `verify/verify_rational_profile_cert.py` |
-| **Corollary C.3** (Small-graph polymatrix max regret) | Same edge-uniform polymatrix setting, measuring *worst single-player* regret $\max_v \mathrm{Reg}_v$ | $K_3 < 3/8$;<br>$P_3, C_4, K_4 < 4/9$;<br>$C_5, K_5, K_4{-}e < 1/2$ | Applies a 1-step unilateral best-response mixing repair to the Theorem C.1 output (see Remark C.5 for payoff-normalization caveat) | `verify/verify_bimatrix_polymatrix.py`<br>`lean/SymmetricNash/RepairCorollaries.lean` |
-| **Corollary C.4** (General bimatrix max regret) | Arbitrary two-player bimatrix game $(A, B) \in [0,1]^{m\times n} \times [0,1]^{m\times n}$ (output asymmetric $(x,y)$) | $\max(\mathrm{Reg}_1, \mathrm{Reg}_2) < 2/7 \approx 0.2857$ | Direct corollary of embedding $(A, B)$ into a bipartite symmetric game + unilateral repair (not SOTA for general bimatrix; shows generality of the reduction) | `verify/verify_bimatrix_polymatrix.py`<br>`lean/SymmetricNash/RepairCorollaries.lean` |
+| **Theorem C.1** (Polymatrix average regret) | Undirected graph $G=(V,E)$ where every edge shares a symmetric game $A \in [0,1]^{n\times n}$; players choose strategies $(p_v)_{v \in V}$ | Degree-weighted average regret $\le 0.19997243 + \delta \lt 1/5$ | Same scalar-kernel potential applied to the normalized adjacency matrix (poly-time, $O(1/\delta^2)$ outer steps) | `verify/verify_rational_profile_cert.py` |
+| **Corollary C.3** (Small-graph polymatrix max regret) | Same edge-uniform polymatrix setting, measuring *worst single-player* regret $\max_v \mathrm{Reg}_v$ | $K_3 \lt 3/8$;<br>$P_3, C_4, K_4 \lt 4/9$;<br>$C_5, K_5, K_4{-}e \lt 1/2$ | Applies a 1-step unilateral best-response mixing repair to the Theorem C.1 output (see Remark C.5 for payoff-normalization caveat) | `verify/verify_bimatrix_polymatrix.py`<br>`lean/SymmetricNash/RepairCorollaries.lean` |
+| **Corollary C.4** (General bimatrix max regret) | Arbitrary two-player bimatrix game $(A, B) \in [0,1]^{m\times n} \times [0,1]^{m\times n}$ (output asymmetric $(x,y)$) | $\max(\mathrm{Reg}_1, \mathrm{Reg}_2) \lt 2/7 \approx 0.2857$ | Direct corollary of embedding $(A, B)$ into a bipartite symmetric game + unilateral repair (not SOTA for general bimatrix; shows generality of the reduction) | `verify/verify_bimatrix_polymatrix.py`<br>`lean/SymmetricNash/RepairCorollaries.lean` |
 | **Appendix D** (Template tightness) | Single-profile scalar-kernel template on symmetric games | Structural floor $\approx 0.199945$ | Continuous variational optimization over $P(t)$ and zero-relaxation-gap realizable-game LPs show why single-profile potentials stall near `0.199945` | `verify/verify_tightness_lp.py` |
 
 ---
@@ -74,16 +78,24 @@ for any rational $\delta > 0$ (improving the previous best symmetric guarantee b
 
 1. **Sweep the payoff–concession Pareto frontier instead of just best responses.**
    Direct descent on $\mathrm{Reg}(p) = \max_i (Ap)_i - p^\top A p$ looks only at best-response payoffs $(Ap)_i$ and stalls at $1/3$. Instead, we sweep the rotated payoff $R_t := (1-t)A - t A^\top$ over $t \in [0, 1]$, take its upper envelope $M_t(p) := \max_i (R_t p)_i$, and minimize the difference-of-convex (DC) potential
-   $$\Phi_P(p) := \int_0^1 (-P'(t))\, M_t(p)\,\mathrm{d}t - \frac{1}{2} p^\top S p, \qquad S := \tfrac{1}{2}(A + A^\top),$$
-   for a decreasing survival profile $P : [0, 1] \to [0, 1]$ normalized by $P(0) = 1$ and $\int_0^1 2P(t)\,\mathrm{d}t = 1$.
+
+   ```math
+   \Phi_P(p) := \int_0^1 (-P'(t)) M_t(p) \,\mathrm{d}t - \frac{1}{2} p^\top S p, \qquad S := \frac{1}{2}(A + A^\top),
+   ```
+
+   for a decreasing survival profile $P : [0, 1] \to [0, 1]$ normalized by $P(0) = 1$ and $\int_0^1 2P(t) \mathrm{d}t = 1$.
 
 2. **Integration by parts collapses dimension $n$ to a 2D scalar kernel.**
-   Because $\frac{\mathrm{d}}{\mathrm{d}t} M_t(p) = -2(Sp)^\top u(t)$ a.e. (where $u(t)$ maximizes $(R_t p)_i$), integrating by parts and plugging the survival-weighted strategy $q_P = \int_0^1 2P(t) u(t)\,\mathrm{d}t$ into first-order stationarity yields
-   $$\mathrm{Reg}(p^*) \;\le\; \int_0^1\!\!\int_0^1 K_P(s, t)\,\bigl(u(s)^\top A u(t)\bigr)\,\mathrm{d}s\,\mathrm{d}t, \qquad K_P(s, t) := 2P(s)P(t)\bigl[h(s)(1-s) - h(t)t\bigr],$$
+   Because $\frac{\mathrm{d}}{\mathrm{d}t} M_t(p) = -2(Sp)^\top u(t)$ a.e. (where $u(t)$ maximizes $(R_t p)_i$), integrating by parts and plugging the survival-weighted strategy $q_P = \int_0^1 2P(t) u(t) \mathrm{d}t$ into first-order stationarity yields
+
+   ```math
+   \mathrm{Reg}(p^*) \le \int_0^1 \int_0^1 K_P(s, t) \bigl(u(s)^\top A u(t)\bigr) \mathrm{d}s \,\mathrm{d}t, \qquad K_P(s, t) := 2P(s)P(t)\bigl[h(s)(1-s) - h(t)t\bigr],
+   ```
+
    where $h(t) = -P'(t)/P(t)$ is the hazard rate. Since $u(s)^\top A u(t) \in [0, 1]$, the matrix $A$ and dimension $n$ disappear completely.
 
 3. **Hazard matching + prefix hedging + exact rational polynomial-time solver.**
-   Choosing $P(t)$ to match $h(s)(1-s)$ against $h(t)t$ makes $K_P \le 0$ on the entire right half $t \ge 1/2$. On $[0, 1/2]^2$, we hedge against prefix averages $q_\alpha \propto \int_0^\alpha P(t) u(t)\,\mathrm{d}t$ using $\mathrm{Reg}(q_\alpha) \le 1 - q_\alpha^\top A q_\alpha$, subtracting the unique optimal symmetric kernel $W^*(s,t) = \max(0, \min(K_P(s,t), K_P(t,s)))$ to drop the regret bound strictly below $1/5$. Replacing $P$ with a Bernstein-certified rational spline and solving via proximal DC with an exact 1D upper-envelope oracle and an unconditional Hölder-$1/2$ IBP error bound yields Theorem 4.4.
+   Choosing $P(t)$ to match $h(s)(1-s)$ against $h(t)t$ makes $K_P \le 0$ on the entire right half $t \ge 1/2$. On $[0, 1/2]^2$, we hedge against prefix averages $q_\alpha \propto \int_0^\alpha P(t) u(t) \mathrm{d}t$ using $\mathrm{Reg}(q_\alpha) \le 1 - q_\alpha^\top A q_\alpha$, subtracting the unique optimal symmetric kernel $W^*(s,t) = \max(0, \min(K_P(s,t), K_P(t,s)))$ to drop the regret bound strictly below $1/5$. Replacing $P$ with a Bernstein-certified rational spline and solving via proximal DC with an exact 1D upper-envelope oracle and an unconditional Hölder-$1/2$ IBP error bound yields Theorem 4.4.
 
 ---
 
@@ -129,7 +141,7 @@ for any rational $\delta > 0$ (improving the previous best symmetric guarantee b
 The `lean/` package builds on the **pure Lean 4.36.0 standard library** (`import Std.Tactic`, zero Mathlib, zero external packages). Every public theorem passes `#print axioms` depending only on Lean's standard axioms `[propext, Classical.choice, Quot.sound]`—**zero `sorryAx`, zero `Lean.ofReduceBool` (`native_decide`), zero custom axioms**.
 
 - **What IS kernel-verified in Lean 4:**
-  1. `ClosedFormCert.lean` (`closed_form_lt_fifth`): Over any axiom-free `OrderedField R` (e.g., $\mathbb{R}$) containing nonnegative 17th roots $r_2^{17}=2$, $r_7^{17}=7$, $r_u^{17} = \frac{20/17}{\beta + 20/17}$, proves the verbatim Appendix A formulas satisfy $I_3 > 0$, $0 < \beta < 20/17 < 7\beta$, and $c_{\mathrm{cf}} < 1/5$.
+  1. `ClosedFormCert.lean` (`closed_form_lt_fifth`): Over any axiom-free `OrderedField R` (e.g., $\mathbb{R}$) containing nonnegative 17th roots $r_2^{17}=2$, $r_7^{17}=7$, $r_u^{17} = \frac{20/17}{\beta + 20/17}$, proves the verbatim Appendix A formulas satisfy $I_3 \gt 0$, $0 \lt \beta \lt 20/17 \lt 7\beta$, and $c_{\mathrm{cf}} \lt 1/5$.
   2. `KernelOpt.lean` (`global_kernel_optimality`, `global_kernel_uniqueness`): Discrete-quadrature counterpart of Theorem 3.4—pointwise optimality and strict uniqueness of $W^*(s,t) = \max(0, \min(K(s,t), K(t,s)))$ for $c \in (0, 1/2)$.
   3. `SignedIBP.lean` (`signedIBP_telescoping`, `piecewise_ibp_le`, `single_trajectory_holder_sq`, `averaged_holder_transfer_sq`): Finite-partition signed IBP identity and squared Hölder transfer inequalities (Lemma 4.1; takes the 1D continuous slope-bounded triangle integral bound as an explicit hypothesis).
   4. `KernelClosure.lean` (`scalar_kernel_reduction`, `approximate_kernel_closure`, `lemma_4_2_approximate_stationary_closure`): Discrete algebraic scalar kernel reduction (Theorem 2.3) and end-to-end matrix-level bilinear closure over averaged trajectories $\bar u(s) = \sum_j \mu_j u_j(s)$ (Lemma 4.2).
