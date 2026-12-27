@@ -34,7 +34,7 @@ A = \begin{pmatrix}
 
 the asymmetric pair $(e_1, e_2)$ is an exact Nash equilibrium (regret $0$), yet every symmetric mixture $p = \lambda e_1 + (1-\lambda)e_2$ suffers $\mathrm{Reg}(p) = 1 - 2\lambda(1-\lambda) \ge 1/2$.
 
-**Prior state of the art for symmetric games.** For over a decade the best polynomial-time bound for symmetric approximate Nash equilibria was $1/3 + \delta$ (Kontogiannis & Spirakis, 2011), recently improved to $1 - 1/\sqrt{2} + \delta \approx 0.2929 + \delta$ via a symmetric Repair-LP method (Soleymani, Jaillet, & Farina, 2026)—a constant shown to be tight for their Repair-LP template (Wang, 2026).
+**Prior state of the art for symmetric games.** For over a decade the best polynomial-time bound for symmetric approximate Nash equilibria was $1/3 + \delta$ ([Kontogiannis & Spirakis, 2011](https://doi.org/10.1007/978-3-642-20662-7_1)), recently improved to $1 - 1/\sqrt{2} + \delta \approx 0.2929 + \delta$ via a symmetric Repair-LP method ([Soleymani, Jaillet, & Farina, 2026](https://arxiv.org/abs/2610.25524))—a constant shown to be tight for their Repair-LP template ([Wang, 2026](https://doi.org/10.5281/zenodo.24934657)).
 
 **What this work achieves.** We break the $1/5$ barrier with a deterministic exact-rational polynomial-time algorithm guaranteeing
 
@@ -52,8 +52,8 @@ for any rational $\delta \gt 0$ (improving the previous best symmetric guarantee
 
 | Result | Regime / What It Guarantees | Symmetric Regret $\mathrm{Reg}(p)$ | Method in Plain Terms | Verification |
 | :--- | :--- | :---: | :--- | :--- |
-| Kontogiannis–Spirakis (2011) | Prior SOTA (poly-time) | $1/3 + \delta \approx 0.33333 + \delta$ | Direct symmetric regret descent | Literature |
-| Soleymani–Jaillet–Farina (2026) | Prior SOTA (poly-time) | $1 - 1/\sqrt{2} + \delta \approx 0.29289 + \delta$ | Symmetric Repair-LP (tight for that template, Wang 2026) | Literature |
+| [Kontogiannis–Spirakis (2011)](https://doi.org/10.1007/978-3-642-20662-7_1) | Prior SOTA (poly-time) | $1/3 + \delta \approx 0.33333 + \delta$ | Direct symmetric regret descent | Literature |
+| [Soleymani–Jaillet–Farina (2026)](https://arxiv.org/abs/2610.25524) | Prior SOTA (poly-time) | $1 - 1/\sqrt{2} + \delta \approx 0.29289 + \delta$ | Symmetric Repair-LP (tight for that template, [Wang 2026](https://doi.org/10.5281/zenodo.24934657)) | Literature |
 | **Corollary 2.4** (Warm-up) | Exact stationary point (analytic) | $\le 2e^{-2} \approx 0.27067$ | Exponentially weighted potential $P(t) = e^{-2t}$; 3-line proof, no hedging | Analytic (paper §2) |
 | **Theorem 3.3** (Closed-form bound) | Exact stationary point (analytic) | $\mathbf{\le 0.19994562 \lt 1/5}$ | Three-piece power-law potential ($\gamma = 20/17, t_1 = 7/8$) + prefix hedging; elementary closed-form integrals | `verify/verify_closed_form_lt02.py`<br>`lean/SymmetricNash/ClosedFormCert.lean` |
 | **Theorem 3.4** (Kernel optimality) | Structural optimality | Optimal $W^* = W_{\mathrm{pre}}$ | 5-line proof that prefix hedging uniquely attains the best possible bound over all symmetric hedging kernels | Analytic (paper §3)<br>`lean/SymmetricNash/KernelOpt.lean` |
@@ -192,6 +192,16 @@ Using [Tectonic](https://tectonic-typesetting.github.io/) (or a standard TeX Liv
 cd paper
 tectonic main.tex
 ```
+
+---
+
+## References
+
+- **Kontogiannis, S., & Spirakis, P. (2011).** *Approximability of Symmetric Bimatrix Games and Related Experiments.* In *Experimental Algorithms (SEA 2011)*, LNCS vol. 6630, pp. 1–20, Springer. DOI: [10.1007/978-3-642-20662-7_1](https://doi.org/10.1007/978-3-642-20662-7_1)
+- **Soleymani, A., Jaillet, P., & Farina, G. (2026).** *Breaking the $1/3$ Barrier for Approximate Nash Equilibria in Symmetric Bimatrix Games.* arXiv: [2610.25524](https://arxiv.org/abs/2610.25524)
+- **Wang, Y. (2026).** *Exact Tightness of the Repair-LP Template for Symmetric Approximate Nash Equilibria.* Preprint, Zenodo DOI: [10.5281/zenodo.24934657](https://doi.org/10.5281/zenodo.24934657)
+
+*(See [`paper/refs.bib`](paper/refs.bib) for the full 29-entry bibliography.)*
 
 ---
 
