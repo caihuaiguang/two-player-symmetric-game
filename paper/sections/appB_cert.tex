@@ -1,0 +1,23 @@
+\section{Exact Rational Certificate and Verification Suite}\label{app:cert}
+
+\subsection{Zero-Float Bernstein Subdivision Certificate}
+
+For the algorithmic profile of Section~\ref{sec:polytime}, the knot grid $0 = \hat t_0 < \hat t_1 < \cdots < \hat t_{64} = 1$, nodal density values $w(\hat t_a) \in \Q_{>0}$, piecewise-linear probability densities $\lambda_1, \dots, \lambda_{24}$, and rational weights $y_1, \dots, y_{24} \in \Q_{\ge 0}$ are stored verbatim as exact integer numerators and denominators in the JSON file \texttt{verify/\allowbreak rational\_profile\_cert.json}.
+
+On each grid cell $[\hat t_a, \hat t_{a+1}] \times [\hat t_b, \hat t_{b+1}]$ ($0 \le a, b < 64$):
+\begin{itemize}
+  \item $w$ and each $\lambda_m$ are affine in one variable, while $P$ is quadratic, so $K_P(s, t) - W_{\mathrm{rat}}(s, t)$ is an exact polynomial of bidegree at most $(2, 2)$ in $(s, t)$ with rational coefficients.
+  \item Rewriting this polynomial in the $(2, 2)$ bivariate Bernstein basis $\{B_{i,2}(\xi) B_{j,2}(\zeta)\}_{0 \le i,j \le 2}$ on $[0, 1]^2$ yields $9$ exact rational coefficients $c_{i,j}$.
+  \item By the convex-hull property of Bernstein polynomials, if $\max_{i,j} c_{i,j} \le 0$ then the cell contributes $0$ to $\iint (K_P - W_{\mathrm{rat}})_+$; if $\min_{i,j} c_{i,j} \ge 0$ then the cell's exact contribution equals its area times $\frac{1}{9}\sum_{i,j} c_{i,j}$; otherwise, the cell is subdivided dyadically by exact de Casteljau bisection up to depth $5$, and any remaining sign-indefinite subcell is rigorously upper-bounded by $\text{area} \times \frac{1}{9}\sum_{i,j} \max(c_{i,j}, 0)$.
+\end{itemize}
+Every step uses Python's arbitrary-precision \texttt{fractions.Fraction} arithmetic with zero floating-point operations. Across all $64 \times 64$ cells, this certifies~\eqref{eq:cert_params}--\eqref{eq:cert_bound}: $P(0) = 1$, $\int_0^1 P(t)\dd t = 1/2$, $w_{\min} = \frac{31195481}{100000000} > 0$, $Y_{\mathrm{rat}} = \frac{3997621}{25000000}$, $I_{\mathrm{ub}} \le 0.072044143500$, and $c_{\mathrm{exact}} = (Y_{\mathrm{rat}} + I_{\mathrm{ub}})/(1 + Y_{\mathrm{rat}}) \le 0.199972424893 < 1/5$.
+
+\subsection{Reproducible Companion Scripts}
+
+All constants, certificates, extensions, and tightness diagnostics in this paper are independently verified by four standalone Python scripts in \texttt{verify/}:
+\begin{itemize}
+  \item \texttt{verify\_closed\_form\_lt02.py}: Exact \texttt{fractions.Fraction} interval-arithmetic verification of Theorem~\ref{thm:cf} ($0.199945616644538 \le c_{\mathrm{cf}} \le 0.199945616644539 < 1/5$), two bounded-density / dyadic variants, an alternative three-piece pure-polynomial rational profile (degrees $5, 5, 3$; quadrature $c \approx 0.19998873 < 1/5$), and five game-level checks.
+  \item \texttt{verify\_rational\_profile\_cert.py} (\texttt{rational\_profile\_cert.json}): Zero-float Bernstein-subdivision verification of~\eqref{eq:cert_params}--\eqref{eq:cert_bound} used in Theorems~\ref{thm:polytime} and~\ref{thm:polymatrix}(2).
+  \item \texttt{verify\_bimatrix\_polymatrix.py}: Exact rational verification of Corollaries~\ref{cor:bimatrix} and~\ref{cor:polymatrix} together with game-level checks on $16$ bimatrix games and $6$ undirected polymatrix topologies ($K_3, P_3, C_4, K_4, C_5$, and an irregular $5$-player graph).
+  \item \texttt{verify\_tightness\_lp.py}: Reproduces all variational profile optimizations, support-extension checks, and zero-relaxation-gap realizable-game adversarial linear programs in Appendix~\ref{app:tightness} (Table~\ref{tab:tightness}).
+\end{itemize}

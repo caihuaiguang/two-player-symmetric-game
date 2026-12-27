@@ -1,0 +1,142 @@
+% Figure 1: Pareto payoff hull geometry and 1D upper envelope M_t(p)
+% Requires: tikz, pgfplots (compat=1.18), amsmath
+\begin{tikzpicture}[font=\small]
+
+  \definecolor{navy}{HTML}{1F4E79}
+  \definecolor{crimson}{HTML}{B83227}
+  \definecolor{tealcol}{HTML}{1B7A6E}
+  \definecolor{slatecol}{HTML}{64748B}
+  \definecolor{softfill}{HTML}{EBF3FA}
+
+  % ================= LEFT PANEL: 2D Payoff Hull =================
+  \begin{scope}[xshift=0cm, yshift=0cm]
+    \begin{axis}[
+      width=6.6cm, height=6.0cm,
+      xmin=0.14, xmax=1.04,
+      ymin=0.05, ymax=0.92,
+      xlabel={Self payoff $(Ap)_i$},
+      ylabel={Opponent payoff $(A^\top p)_i$},
+      xlabel style={font=\footnotesize, yshift=2pt},
+      ylabel style={font=\footnotesize, yshift=-2pt},
+      tick label style={font=\scriptsize},
+      xtick={0.2,0.4,0.6,0.8,1.0},
+      ytick={0.2,0.4,0.6,0.8},
+      axis lines=left,
+      grid=both,
+      grid style={draw=black!8, line width=0.3pt},
+      clip=false,
+      title={\footnotesize\textbf{(a) 2D payoff hull and Pareto frontier}},
+      title style={yshift=2pt},
+    ]
+      % Diagonal x = y (symmetric payoff locus)
+      \addplot[dashed, slatecol!70, line width=0.6pt, domain=0.17:0.88] {x};
+      \node[slatecol, font=\tiny, rotate=43, anchor=south] at (axis cs:0.25,0.26) {$x=y$};
+
+      % Convex hull of the 6 pure-action points
+      \addplot[fill=softfill, draw=navy!50, line width=0.6pt, fill opacity=0.85]
+        coordinates {(0.86,0.72) (0.76,0.42) (0.40,0.18) (0.32,0.44) (0.52,0.78)} -- cycle;
+
+      % Southeastern Pareto frontier (highlighted)
+      \addplot[navy, line width=1.6pt] coordinates {(0.86,0.72) (0.76,0.42) (0.40,0.18)};
+
+      % Supporting hyperplane at t = 0.42: normal (0.58, -0.42) through (0.76, 0.42)
+      \addplot[crimson, densely dashed, line width=0.95pt, domain=0.53:0.95] {(0.58*x - 0.2644)/0.42};
+
+      % Normal vector arrow (1-t, -t) at (0.76, 0.42)
+      \draw[-{Stealth[length=4.5pt]}, crimson, line width=0.95pt]
+        (axis cs:0.76,0.42) -- (axis cs:0.90,0.319)
+        node[below, font=\scriptsize, crimson, yshift=-1pt] {$(1{-}t,\,-t)$};
+
+      % Vertical line at M_0(p) = 0.86 and regret bracket from p^T A p = 0.55
+      \draw[dotted, tealcol, line width=0.85pt] (axis cs:0.86,0.05) -- (axis cs:0.86,0.72);
+      \draw[{Bar[width=3pt]}-{Bar[width=3pt]}, tealcol, line width=0.95pt]
+        (axis cs:0.55,0.55) -- (axis cs:0.86,0.55)
+        node[midway, above, font=\scriptsize, tealcol, yshift=1pt] {$\mathrm{Reg}(p)$};
+
+      % Current symmetric payoff z(p) = (0.55, 0.55)
+      \addplot[only marks, mark=diamond*, mark size=2.8pt, tealcol] coordinates {(0.55,0.55)};
+      \node[tealcol, font=\scriptsize, anchor=east, xshift=-2pt, yshift=1pt] at (axis cs:0.55,0.55) {$z(p)$};
+
+      % Dominated pure actions
+      \addplot[only marks, mark=*, mark size=1.8pt, slatecol]
+        coordinates {(0.60,0.55) (0.32,0.44) (0.52,0.78)};
+
+      % Pareto vertices i_0, i_1, i_2 (all positioned completely clear of lines/arrows)
+      \addplot[only marks, mark=*, mark size=2.4pt, navy]
+        coordinates {(0.86,0.72) (0.76,0.42) (0.40,0.18)};
+      \node[navy, font=\scriptsize, anchor=south, yshift=2pt] at (axis cs:0.86,0.73) {$i_0\;(t{=}0)$};
+      \node[navy, font=\scriptsize, anchor=east, xshift=-4pt, yshift=1pt] at (axis cs:0.75,0.42) {$i_1{=}u(t)$};
+      \node[navy, font=\scriptsize, anchor=north, yshift=-2pt] at (axis cs:0.40,0.18) {$i_2\;(t{=}1)$};
+
+      % M_0(p) label on x-axis
+      \node[tealcol, font=\tiny, anchor=south west, xshift=1pt] at (axis cs:0.86,0.06) {$M_0(p)$};
+    \end{axis}
+  \end{scope}
+
+  % ================= RIGHT PANEL: 1D Upper Envelope =================
+  \begin{scope}[xshift=7.7cm, yshift=0cm]
+    \begin{axis}[
+      width=6.6cm, height=6.0cm,
+      xmin=0, xmax=1,
+      ymin=-0.82, ymax=1.00,
+      xlabel={Trade-off parameter $t \in [0,1]$},
+      ylabel={Line value $\ell_i(t;p)$},
+      xlabel style={font=\footnotesize, yshift=2pt},
+      ylabel style={font=\footnotesize, yshift=-3pt},
+      tick label style={font=\scriptsize},
+      xtick={0, 0.25, 0.60, 1},
+      xticklabels={$0$, $\tau_1$, $\tau_2$, $1$},
+      ytick={-0.8,-0.4,0,0.4,0.8},
+      axis lines=left,
+      grid=both,
+      grid style={draw=black!8, line width=0.3pt},
+      clip=false,
+      title={\footnotesize\textbf{(b) 1D upper envelope $M_t(p)=\max_i \ell_i(t;p)$}},
+      title style={yshift=2pt},
+    ]
+      % Zero reference line
+      \addplot[slatecol!60, line width=0.45pt, domain=0:1] {0};
+
+      % All 6 affine lines ell_i(t;p) = (1-t)x_i - t y_i in light gray
+      \addplot[slatecol!45, line width=0.55pt, domain=0:1] {(1-x)*0.86 - x*0.72};
+      \addplot[slatecol!45, line width=0.55pt, domain=0:1] {(1-x)*0.76 - x*0.42};
+      \addplot[slatecol!45, line width=0.55pt, domain=0:1] {(1-x)*0.40 - x*0.18};
+      \addplot[slatecol!35, line width=0.45pt, domain=0:1] {(1-x)*0.60 - x*0.55};
+      \addplot[slatecol!35, line width=0.45pt, domain=0:1] {(1-x)*0.32 - x*0.44};
+      \addplot[slatecol!35, line width=0.45pt, domain=0:1] {(1-x)*0.52 - x*0.78};
+
+      % Bold upper envelope
+      \addplot[navy, line width=1.8pt]
+        coordinates {(0,0.86) (0.25,0.465) (0.60,0.052) (1,-0.18)};
+
+      % Vertical dotted breakpoint lines at tau_1 = 0.25 and tau_2 = 0.60
+      \draw[dotted, crimson!80, line width=0.75pt] (axis cs:0.25,-0.82) -- (axis cs:0.25,0.465);
+      \draw[dotted, crimson!80, line width=0.75pt] (axis cs:0.60,-0.82) -- (axis cs:0.60,0.052);
+
+      % Breakpoint dots
+      \addplot[only marks, mark=*, mark size=2.1pt, crimson]
+        coordinates {(0.25,0.465) (0.60,0.052)};
+      \addplot[only marks, mark=*, mark size=2.1pt, navy]
+        coordinates {(0,0.86) (1,-0.18)};
+
+      % Segment active-action labels (well separated from M_0)
+      \node[navy, font=\scriptsize, anchor=south west] at (axis cs:0.12,0.65) {$i_0$};
+      \node[navy, font=\scriptsize, anchor=south west] at (axis cs:0.39,0.29) {$i_1$};
+      \node[navy, font=\scriptsize, anchor=south west] at (axis cs:0.78,-0.06) {$i_2$};
+
+      % Endpoint annotations (clear of all lines)
+      \node[navy, font=\scriptsize, anchor=west, xshift=3pt] at (axis cs:0.0,0.92) {$M_0(p)$};
+      \node[navy, font=\scriptsize, fill=white, fill opacity=0.88, text opacity=1, inner sep=1.5pt, anchor=east]
+        at (axis cs:0.99,-0.34) {$M_1(p)\le 0$};
+      \draw[-{Stealth[length=3.5pt]}, navy!80, line width=0.55pt]
+        (axis cs:0.93,-0.28) -- (axis cs:0.985,-0.20);
+
+      % Envelope label
+      \node[navy, font=\scriptsize, fill=white, fill opacity=0.88, text opacity=1, inner sep=1.5pt]
+        at (axis cs:0.66,0.56) {$M_t(p)$ (convex)};
+      \draw[-{Stealth[length=3.5pt]}, navy!80, line width=0.6pt]
+        (axis cs:0.57,0.47) -- (axis cs:0.46,0.24);
+    \end{axis}
+  \end{scope}
+
+\end{tikzpicture}

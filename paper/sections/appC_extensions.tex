@@ -1,0 +1,114 @@
+\section{Extensions to Undirected Polymatrix and General Bimatrix Games}\label{app:extensions}
+
+The scalar kernel reduction of Sections~\ref{sec:framework}--\ref{sec:polytime} does not rely on symmetry of $A$: it requires only that every interaction edge $\{a, b\} \in E$ contributes symmetrically to the quadratic term and swaps $(a, b) \leftrightarrow (b, a)$ together with $(s, t) \leftrightarrow (t, s)$ inside the bilinear integral. Accordingly, the exact same survival profiles and kernel certificates immediately bound degree-weighted \emph{average} regret below $1/5$ in edge-uniform undirected polymatrix games, and yield secondary max-regret corollaries via unilateral best-response mixing.
+
+\subsection{Degree-Weighted Average Regret Below $1/5$}
+
+Let $G = (V, E)$ be an undirected graph on $|V| = \ell \ge 2$ players with positive degrees $d_a := \deg(a) \ge 1$, total degree $D := \sum_{a \in V} d_a = 2|E| \ge \ell$, action counts $n_a \ge 1$, total actions $N := \sum_{a \in V} n_a$, strategy product $\mathcal{X} := \prod_{a \in V} \Delta_{n_a}$, and edge payoff matrices $A_{ab} \in [0, 1]^{n_a \times n_b}$ for each ordered adjacent pair $(a, b)$. Under \textbf{edge-uniform normalization}, player $a$'s payoff vector and opponent-concession vector at $p = (p_a)_{a \in V} \in \mathcal{X}$ are
+\[
+  v_a(p) \;:=\; \frac{1}{d_a}\sum_{b \sim a} A_{ab} p_b \;\in\; [0, 1]^{n_a},
+  \qquad
+  \tilde v_a(p) \;:=\; \frac{1}{d_a}\sum_{b \sim a} A_{ba}^\top p_b \;\in\; [0, 1]^{n_a},
+\]
+with player $a$'s regret $\Reg_a(p) := \max_{i \in [n_a]} (v_a(p))_i - p_a^\top v_a(p)$. Define player $a$'s Pareto support function $M_t^{(a)}(p_{-a}) := \max_{i \in [n_a]} \bigl[(1 - t)(v_a(p))_i - t(\tilde v_a(p))_i\bigr]$ and the polymatrix DC potential
+\begin{equation}\label{eq:phi_poly}
+  \Phi_{\mathrm{poly}}(p) \;:=\; f_{\mathrm{poly}}(p) - Q_{\mathrm{poly}}(p),
+\end{equation}
+where
+\begin{align*}
+  f_{\mathrm{poly}}(p) &:= \frac{1}{D}\sum_{a \in V} d_a \int_0^1 w(t)\, M_t^{(a)}(p_{-a}) \dd t, \\
+  Q_{\mathrm{poly}}(p) &:= \frac{1}{2D}\sum_{\{a, b\} \in E} p_a^\top \bigl(A_{ab} + A_{ba}^\top\bigr) p_b \;=:\; \frac{1}{2} p^\top H_{\mathrm{poly}} p.
+\end{align*}
+Observe that $\nabla_{p_a} Q_{\mathrm{poly}}(p) = \frac{d_a}{2D}\bigl(v_a(p) + \tilde v_a(p)\bigr)$ and $\langle \nabla Q_{\mathrm{poly}}(p), p \rangle = \frac{1}{D}\sum_{a \in V} d_a\, p_a^\top v_a(p)$.
+
+\begin{theorem}[Edge-Uniform Undirected Polymatrix Average Regret Below $1/5$]\label{thm:polymatrix}
+Let $G = (V, E)$ be any edge-uniform undirected polymatrix game with $A_{ab} \in [0, 1]^{n_a \times n_b}$, $d_a \ge 1$, $D = 2|E|$, and $N = \sum_{a \in V} n_a$.
+\begin{enumerate}
+  \item \textbf{Closed-form stationary bound:} With the three-piece profile~\eqref{eq:three_piece}, every Clarke stationary point $p^* \in \mathcal{X}$ of $\Phi_{\mathrm{poly}}$ with player selections $u_a : [0, 1] \to \Delta_{n_a}$ and joint prefix profiles $(q_\alpha)_a := \frac{1}{Z(\alpha)}\int_0^\alpha P(t) u_a(t)\dd t$ ($\alpha \in (0, 1/2]$) satisfies
+  \begin{equation}\label{eq:poly_cf}
+    \min\!\left(\tfrac{1}{D}\sum_{a \in V} d_a\,\Reg_a(p^*),\; \inf_{\alpha \in (0, 1/2]} \tfrac{1}{D}\sum_{a \in V} d_a\,\Reg_a(q_\alpha)\right)
+    \le c_{\mathrm{cf}} = 0.199945616645\ldots < \tfrac{1}{5}.
+  \end{equation}
+  \item \textbf{Deterministic polynomial-time algorithm:} With the certified rational profile~\eqref{eq:cert_params}--\eqref{eq:cert_bound}, running Algorithm~\ref{alg:prox_dc} on $\mathcal{X}$ with exact proximal parameter $\rho := \max(N/D, 1)$, grid denominator $N_{\mathrm{grid}} := \lceil 6N/\delta_{\mathrm{in}}\rceil$ applied per player block, and $T \le \lceil 17N/\varepsilon_{\mathrm{kkt}}^2\rceil$ outer steps returns in deterministic time $\mathrm{poly}(N, 1/\delta, L_A)$ a rational profile $\hat p \in \mathcal{X}$ satisfying
+  \begin{equation}\label{eq:poly_algo}
+    \frac{1}{D}\sum_{a \in V} d_a\,\Reg_a(\hat p) \;\le\; c_{\mathrm{exact}} + \delta \;\le\; 0.199972424893 + \delta.
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Given player selections $u_a : [0, 1] \to \Delta_{n_a}$, the corresponding subgradient $g_u \in \partial f_{\mathrm{poly}}(p)$ has $b$-th player block $(g_u)_b = \frac{1}{D}\sum_{a \sim b}\int_0^1 w(t)[(1 - t)A_{ab}^\top - t A_{ba}] u_a(t)\dd t$, and Euler's identity gives $\langle g_u, p \rangle = f_{\mathrm{poly}}(p)$. Setting $(q_P)_a := \int_0^1 2P(t) u_a(t)\dd t \in \Delta_{n_a}$ and expanding $\langle g_u, q_P \rangle$ over all ordered adjacent pairs $(a, b)$ yields
+\[
+  \langle g_u, q_P \rangle
+  \;=\; \int_0^1\int_0^1 K_P(s, t)\, \bar X_{\mathrm{poly}}(s, t) \dd s \dd t,
+  \qquad
+  \bar X_{\mathrm{poly}}(s, t) \;:=\; \frac{1}{D}\sum_{a \in V}\sum_{b \sim a} u_a(s)^\top A_{ab} u_b(t) \;\in\; [0, 1],
+\]
+using $u_a(s)^\top A_{ba}^\top u_b(t) = u_b(t)^\top A_{ba} u_a(s)$ and relabeling $(a, b, s, t) \leftrightarrow (b, a, t, s)$. Likewise, for any probability density $\lambda$ on $[0, 1]$ and $(q_\lambda)_a := \int_0^1 \lambda(t) u_a(t)\dd t$,
+\[
+  \frac{1}{D}\sum_{a \in V} d_a\,\Reg_a(q_\lambda)
+  \;\le\; 1 - \int_0^1\int_0^1 \lambda(s)\lambda(t)\,\bar X_{\mathrm{poly}}(s, t) \dd s \dd t.
+\]
+
+(1) Since $\frac{\dd}{\dd t} M_t^{(a)}(p^*_{-a}) = -u_a(t)^\top(v_a(p^*) + \tilde v_a(p^*))$ almost everywhere, integrating by parts per player and summing with weights $d_a/D$ yields $f_{\mathrm{poly}}(p^*) \ge \frac{1}{D}\sum_{a \in V} d_a M_0^{(a)}(p^*_{-a}) - \langle \nabla Q_{\mathrm{poly}}(p^*), q_P \rangle$. Combining with Clarke stationarity at $q_P$ and prefix hedging proves~\eqref{eq:poly_cf} identically to Theorem~\ref{thm:cf}.
+
+(2) Applying Lemma~\ref{lem:holder}(3) to each player $a$'s $1$D upper envelope ($R_a \le n_a$ pieces, slopes in $[-2, 0]$) and Cauchy--Schwarz across $a \in V$ with $d_a/D \le 1$ gives
+\[
+  \sum_{a \in V}\frac{d_a}{D} E_{\mathrm{IBP}}^{(a)}(j; p)
+  \;\le\; \frac{2}{\sqrt{w_{\min}}}\sqrt{\sum_{a \in V}\frac{d_a n_a}{D}}\,\sqrt{\sum_{a \in V}\frac{d_a}{D} r_w^{(a)}(j; p)}
+  \;\le\; 2\sqrt{\frac{N}{w_{\min}}}\,\sqrt{r_w^{\mathrm{poly}}(j; p)}.
+\]
+On the tangent space $\mathcal{T}$ of $\mathcal{X}$ with orthogonal projector $\Pi_{\mathcal{T}}$, subtracting the block-constant matrix $C$ with $(a, b)$-block $\frac{1}{2D}\one_{n_a}\one_{n_b}^\top$ ($\{a, b\} \in E$) gives
+\[
+  L_2^-,\, L_2^+ \;\le\; \|\Pi_{\mathcal{T}} H_{\mathrm{poly}} \Pi_{\mathcal{T}}\|_2 \;\le\; \|H_{\mathrm{poly}} - C\|_F
+  \;\le\; \frac{1}{2D}\sqrt{\sum_{\{a,b\}\in E} 2 n_a n_b} \;<\; \frac{N}{2D}.
+\]
+Because $\mathrm{diam}_2(\mathcal{X}) = \sqrt{2\ell}$, setting $\rho := \max(N/D, 1)$ ensures $L_2^-, L_2^+ < \rho/2$, so $C_2^{\mathrm{poly}}(\rho) := \sqrt{2\ell}\max(\rho + L_2^-, |L_2^+ - \rho|) \le \frac{3\sqrt{2\ell}}{2}\rho$, $\rho - L_2^-/2 \ge \frac{3}{4}\rho$, and
+\[
+  C_{\mathrm{outer}}^{\mathrm{poly}} := \frac{C_2^{\mathrm{poly}}(\rho)^2}{\rho - L_2^-/2}
+  \;\le\; 6\ell\rho \;=\; 6\max\!\left(\frac{\ell}{D}N,\, \ell\right) \;\le\; 6N
+\]
+(using $D \ge \ell$ and $\ell \le N$). Since $\Delta_{\Phi_{\mathrm{poly}}} < 1.41018$ and $\Phi_{\mathrm{poly}}$ is $1$-Lipschitz in $\|\cdot\|_1$ on $\mathcal{X}$, the cutting-plane inner solver on the $(N - \ell + 1)$-dimensional epigraph domain $\mathcal{X} \times [-1, 2]$ and per-player $N_{\mathrm{grid}}^{-1}$ rounding complete the proof identically to Theorem~\ref{thm:polytime}.
+\end{proof}
+
+\subsection{Unilateral Best-Response Mixing Repair and Max-Regret Corollaries}
+
+\begin{lemma}[Unilateral Best-Response Mixing Repair]\label{lem:repair}
+Let $\hat p \in \mathcal{X}$ be any profile in an $\ell$-player polymatrix game ($\ell \ge 2$) with player payoffs in $[0, 1]$. Order player regrets $R_{a_1} \ge R_{a_2} \ge \cdots \ge R_{a_\ell}$ and assume $S_{12} := R_{a_1} + R_{a_2} < 1$. Let $b^* \in \arg\max_{i \in [n_{a_1}]} (v_{a_1}(\hat p))_i$ be a pure best response for $a_1$, and define $p(\theta^*) \in \mathcal{X}$ by shifting only player $a_1$ to
+\[
+  p_{a_1}(\theta^*) \;:=\; (1 - \theta^*)\hat p_{a_1} + \theta^* e_{b^*},
+  \qquad
+  \theta^* \;:=\; \frac{R_{a_1} - R_{a_2}}{1 + R_{a_1} - R_{a_2}} \;\in\; [0, 1).
+\]
+Then $p(\theta^*)$ is computable in $O(N^2)$ rational operations and satisfies $\max_{a \in V} \Reg_a(p(\theta^*)) \le \frac{S_{12}}{1 + S_{12}} < \frac{1}{2}$.
+\end{lemma}
+
+\begin{proof}
+Write $x := R_{a_1}$ and $y := R_{a_2}$, so $0 \le y \le x \le S_{12} < 1$ and $x + y \le S_{12}$. Because $\hat p_{-a_1}$ is fixed, $\Reg_{a_1}(p(\theta^*)) = (1 - \theta^*) x$. For every $b \neq a_1$, $\theta \mapsto \Reg_b(p(\theta))$ is convex on $[0, 1]$ with $\Reg_b(p(0)) = R_b \le y$ and $\Reg_b(p(1)) \le 1$, so $\Reg_b(p(\theta^*)) \le (1 - \theta^*)y + \theta^* = (1 - \theta^*)x = \frac{x}{1 + x - y}$. Since $y \le S_{12} - x$ implies $1 + x - y \ge 1 + 2x - S_{12} > 0$,
+\[
+  \frac{x}{1 + x - y} - \frac{S_{12}}{1 + S_{12}}
+  \;\le\; \frac{x}{1 + 2x - S_{12}} - \frac{S_{12}}{1 + S_{12}}
+  \;=\; \frac{(x - S_{12})(1 - S_{12})}{(1 + 2x - S_{12})(1 + S_{12})} \;\le\; 0. \qedhere
+\]
+\end{proof}
+
+Applying $d_{\min} S_{12} \le \sum_{a \in V} d_a R_a \le D c$ (with $d_{\min} := \min_{a \in V} d_a$) directly yields two corollaries (certified in \texttt{verify/verify\_bimatrix\_polymatrix.py}):
+
+\begin{corollary}[General Bimatrix Average and Max-Regret Consequence]\label{cor:bimatrix}
+For any general bimatrix game $(A, B) \in ([0, 1]\cap\Q)^{m\times n} \times ([0, 1]\cap\Q)^{m\times n}$ ($G = K_2$, $D/d_{\min} = 2$), Theorem~\ref{thm:polymatrix}(2) followed by Lemma~\ref{lem:repair} computes in deterministic time $\mathrm{poly}(m + n, 1/\delta, L_{A,B})$ a rational profile with average regret at most $0.19997243 + \delta < 1/5$ and maximum regret at most $\frac{2(c_{\mathrm{exact}} + \delta)}{1 + 2(c_{\mathrm{exact}} + \delta)} \le 0.28568616 + 2\delta < 2/7$ (closed-form stationary max-regret: $0.28565879 < 2/7$).
+\end{corollary}
+
+Note that Corollary~\ref{cor:bimatrix} is recorded solely as a direct one-line consequence of the symmetric kernel reduction; for asymmetric general bimatrix max-regret specifically, dedicated asymmetric methods achieve $1/5$~\cite{cai2026cogentic,cogentic2026fifth}.
+
+\begin{corollary}[Edge-Uniform Multiplayer Polymatrix Games Below $1/2$]\label{cor:polymatrix}
+For any edge-uniform undirected polymatrix game $G = (V, E)$ with $A_{ab} \in ([0, 1]\cap\Q)^{n_a \times n_b}$ and $\kappa_G := \frac{2|E|}{d_{\min}} \le 5$, Theorem~\ref{thm:polymatrix}(2) followed by Lemma~\ref{lem:repair} computes in deterministic polynomial time a profile with maximum player regret strictly below $1/2$:
+\begin{itemize}
+  \item $K_3$ ($\kappa_G = 3$): $\max_a \Reg_a \le 0.37496769 + 3\delta < 3/8$ (closed-form: $0.37493626$);
+  \item $P_3, C_4, K_4$ ($\kappa_G = 4$): $\max_a \Reg_a \le 0.44441041 + 4\delta < 4/9$ (closed-form: $0.44437730$);
+  \item $C_5, K_5, K_4 - e$ ($\kappa_G = 5$): $\max_a \Reg_a \le 0.49996553 + 5\delta < 1/2$ (closed-form: $0.49993201$).
+\end{itemize}
+\end{corollary}
+
+\begin{remark}[Payoff Normalization Caveat]
+Corollary~\ref{cor:polymatrix} assumes \emph{edge-uniform} normalization $v_a(p) = \frac{1}{d_a}\sum_{b \sim a} A_{ab} p_b$ with each $A_{ab} \in [0, 1]^{n_a \times n_b}$. By contrast, the general $1/2 + \delta$ polymatrix algorithm of Deligkas, Fearnley, Savani, and Spirakis~\cite{deligkas2017polymatrix} permits arbitrary nonnegative edge weights normalized only so each player's total payoff lies in $[0, 1]$ (including graphs with arbitrarily skewed edge weights). Corollary~\ref{cor:polymatrix} therefore improves on $1/2$ specifically in the edge-uniform model with $\kappa_G \le 5$, rather than across all arbitrarily weighted polymatrix games.
+\end{remark}

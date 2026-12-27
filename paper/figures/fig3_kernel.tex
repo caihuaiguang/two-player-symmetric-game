@@ -1,0 +1,110 @@
+% Figure 3: Sign partition of K_P(s,t) - W_pre(s,t) on [0,1]^2
+% Horizontal axis = t in [0,1], Vertical axis = s in [0,1]
+% Requires: tikz, amsmath
+\begin{tikzpicture}[font=\small]
+
+  \definecolor{navy}{HTML}{1F4E79}
+  \definecolor{coral}{HTML}{E06D53}
+  \definecolor{ambercol}{HTML}{E69F38}
+  \definecolor{tealcol}{HTML}{1B7A6E}
+  \definecolor{coolbg}{HTML}{EBF1F6}
+  \definecolor{slatecol}{HTML}{52637A}
+
+  % Scale: 1 unit = 6.4 cm
+  \def\L{6.4}
+
+  % ---- 1. Base background: nonpositive kernel region (K_P <= 0) ----
+  \fill[coolbg] (0,0) rectangle (\L,\L);
+
+  % ---- 2. Exact cancellation triangle: 0 <= s <= t <= 1/2 ----
+  \fill[tealcol!22] (0,0) -- (0.5*\L,0) -- (0.5*\L,0.5*\L) -- cycle;
+
+  % ---- 3. Positive residual regions (K_P - W_pre > 0) ----
+  % 3a. I_tri: 0 <= t < s <= 1/2
+  \fill[coral!78] (0,0) -- (0,0.5*\L) -- (0.5*\L,0.5*\L) -- cycle;
+  % 3b. I_mid: s in [1/2, 7/8], t in [0, 1-s]
+  \fill[ambercol!74] (0,0.5*\L) -- (0.5*\L,0.5*\L) -- (0.125*\L,0.875*\L) -- (0,0.875*\L) -- cycle;
+  % 3c. I_tail: s in [7/8, 1], t in [0, t_c], t_c = 0.131529
+  \fill[coral!92] (0,0.875*\L) rectangle (0.131529*\L,\L);
+
+  % ---- 4. Internal boundary lines ----
+  \draw[navy!75, line width=0.8pt] (0.5*\L,0) -- (0.5*\L,\L);
+  \draw[navy!60, dashed, line width=0.65pt] (0,0.5*\L) -- (\L,0.5*\L);
+  \draw[navy!60, dashed, line width=0.65pt] (0,0.875*\L) -- (\L,0.875*\L);
+
+  % Diagonal s = t on [0, 1/2]^2
+  \draw[navy, line width=0.95pt] (0,0) -- (0.5*\L,0.5*\L);
+  % Anti-diagonal t = 1 - s on s in [1/2, 7/8]
+  \draw[navy, line width=0.95pt] (0.5*\L,0.5*\L) -- (0.125*\L,0.875*\L);
+  % Tail step boundary t = t_c on s in [7/8, 1]
+  \draw[navy, line width=0.95pt] (0.131529*\L,0.875*\L) -- (0.131529*\L,\L);
+
+  % Outer frame
+  \draw[black!85, line width=0.9pt] (0,0) rectangle (\L,\L);
+
+  % ---- 5. Ticks & Axis Labels ----
+  \foreach \pos/\lab in {0/$0$, 0.131529/$t_c$, 0.5/$\tfrac{1}{2}$, 1/$1$} {
+    \draw[black!80, line width=0.6pt] (\pos*\L,0) -- (\pos*\L,-0.12);
+    \node[below, font=\scriptsize] at (\pos*\L,-0.14) {\lab};
+  }
+  \node[below, font=\footnotesize] at (0.5*\L,-0.62) {Second coordinate $t \in [0,1]$};
+
+  \foreach \pos/\lab in {0/$0$, 0.5/$\tfrac{1}{2}$, 0.875/$t_1{=}\tfrac{7}{8}$, 1/$1$} {
+    \draw[black!80, line width=0.6pt] (0,\pos*\L) -- (-0.12,\pos*\L);
+    \node[left, font=\scriptsize] at (-0.14,\pos*\L) {\lab};
+  }
+  \node[rotate=90, above, font=\footnotesize] at (-1.12,0.5*\L) {First coordinate $s \in [0,1]$};
+
+  % ---- 6. Clean Region Annotations (zero line crossings!) ----
+  % Right half: t >= 1/2 (placed cleanly in lower-right quadrant, generous margins!)
+  \node[slatecol, align=center, font=\scriptsize] at (0.75*\L,0.28*\L)
+    {\textbf{Right half} ($t \ge \tfrac{1}{2}$)\\[3pt]$K_P(s,t) \le 0,\; W_{\mathrm{pre}} = 0$\\[2pt]\tiny contributes $0$ to $I_+$};
+
+  % Exact cancellation triangle (0 <= s <= t <= 1/2) — centered cleanly inside teal triangle
+  \node[tealcol!85!black, align=center, font=\tiny] at (0.355*\L,0.14*\L)
+    {\textbf{Exact hedge}\\[-0.5pt]$K_P = W_{\mathrm{pre}}$\\[-0.5pt](zero residual)};
+
+  % I_tri (0 <= t < s <= 1/2)
+  \node[white, align=center, font=\scriptsize] at (0.16*\L,0.34*\L)
+    {\textbf{$I_{\mathrm{tri}}$}\\[-1pt]$0.0440$};
+
+  % I_mid (s in [1/2, 7/8], t < 1-s)
+  \node[black!88, align=center, font=\scriptsize] at (0.16*\L,0.65*\L)
+    {\textbf{$I_{\mathrm{mid}}$}\\[-1pt]$0.0278$};
+
+  % Boundary label t = 1 - s
+  \node[navy, font=\tiny, rotate=-45, anchor=south] at (0.325*\L,0.685*\L) {$t = 1 - s$};
+
+  % Middle negative wedge
+  \node[slatecol, font=\scriptsize] at (0.38*\L,0.78*\L) {$K_P \le 0$};
+
+  % Callout for tiny tail rectangle I_tail (completely inside t in (0.13, 0.50)!)
+  \draw[-{Stealth[length=3.5pt]}, coral!85!black, line width=0.75pt]
+    (0.22*\L,0.938*\L) -- (0.138*\L,0.938*\L);
+  \node[coral!80!black, right, font=\tiny, inner sep=1pt] at (0.225*\L,0.938*\L)
+    {\textbf{$I_{\mathrm{tail}}$}: $0.0006$};
+
+  % ---- 7. Side Legend & Summary Box (sharp square swatches!) ----
+  \begin{scope}[xshift=7.05cm, yshift=1.35cm]
+    \node[anchor=north west, draw=black!18, rounded corners=3pt, fill=white,
+          inner sep=8pt, text width=5.3cm, font=\scriptsize] at (0,3.8) {
+      \textbf{Kernel budget on $[0,1]^2$}\\[6pt]
+      \tikz[rounded corners=0pt]\fill[coral!80, draw=black!45] (0,0) rectangle (0.24,0.20);
+      \;\tikz[rounded corners=0pt]\fill[ambercol!75, draw=black!45] (0,0) rectangle (0.24,0.20);
+      \; Positive residual $(K_P - W_{\mathrm{pre}})_+$:\\[2pt]
+      \hspace*{0.5em}$I_+ = I_{\mathrm{tri}} + I_{\mathrm{mid}} + I_{\mathrm{tail}}$\\
+      \hspace*{1.8em}$\approx 0.04396 + 0.02778 + 0.00056$\\
+      \hspace*{1.8em}$\approx 0.07231$\\[6pt]
+      \tikz[rounded corners=0pt]\fill[tealcol!25, draw=black!45] (0,0) rectangle (0.24,0.20);
+      \; Exact cancellation ($s \le t \le \tfrac{1}{2}$):\\
+      \hspace*{0.5em}$W_{\mathrm{pre}} = W^*$ cancels $K_P$ identically,\\
+      \hspace*{0.5em}with total mass $Y \approx 0.15954$.\\[6pt]
+      \tikz[rounded corners=0pt]\fill[coolbg, draw=black!45] (0,0) rectangle (0.24,0.20);
+      \; Nonpositive region ($K_P \le 0$).\\[7pt]
+      \hrule height 0.4pt \vspace{5pt}
+      \textbf{Resulting closed-form bound:}\\[3pt]
+      \centering$\displaystyle c_{\mathrm{cf}} = \frac{Y + I_+}{1 + Y} \approx 0.199946 < \frac{1}{5}$
+    };
+  \end{scope}
+
+\end{tikzpicture}

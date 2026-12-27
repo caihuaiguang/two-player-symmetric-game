@@ -1,0 +1,69 @@
+\section{Elementary Evaluation of the Closed-Form Integrals}\label{app:integrals}
+
+We record the exact elementary antiderivatives for the four integrals $Y, I_{\mathrm{tri}}, I_{\mathrm{mid}}, I_{\mathrm{tail}}$ in Theorem~\ref{thm:cf} for any parameters $(\gamma, t_1)$ with $\gamma > 1$, $t_1 \in (1/2, 1)$, $I_3 = \frac{1}{2} - I_1 - I_2 > 0$, and $\beta = (4 t_1)^{-\gamma}(1 - t_1)/I_3 - 1$ satisfying $\beta t_1/(1 - t_1) \ge \gamma$. For $z \in [0, 1)$, set
+\[
+  J_0(z) := \int_0^z (1 - t)^\gamma \dd t = \frac{1 - (1 - z)^{\gamma+1}}{\gamma + 1},
+  \qquad
+  J_1(z) := \int_0^z t(1 - t)^{\gamma-1} \dd t = \frac{1 - (1 - z)^\gamma}{\gamma} - J_0(z).
+\]
+
+\paragraph{1. Total hedging mass $Y$.}
+By symmetry of $W_{\mathrm{pre}}$ on $[0, 1/2]^2$, substituting $x = 1 - s \in [1/2, 1]$ gives
+\[\begin{aligned}
+  Y &= 2\int_0^{1/2} 2\gamma(1 - s)^\gamma \frac{1 - 2s}{1 - s}\, J_0(s) \dd s
+     = \frac{4\gamma}{\gamma + 1}\int_{1/2}^1 (2x - 1) x^{\gamma - 1}\bigl(1 - x^{\gamma + 1}\bigr) \dd x \\
+    &= \frac{4\gamma}{\gamma + 1}\!\left[\frac{2(1 - 2^{-\gamma-1})}{\gamma + 1} - \frac{1 - 2^{-\gamma}}{\gamma}
+       - \frac{2(1 - 2^{-2\gamma-2})}{2\gamma + 2} + \frac{1 - 2^{-2\gamma-1}}{2\gamma + 1}\right].
+\end{aligned}\]
+
+\paragraph{2. Triangle integral $I_{\mathrm{tri}}$ ($0 \le t < s \le 1/2$).}
+Substituting $x = 1 - s$ and $y = 1 - t$ ($1/2 \le x < y \le 1$) gives
+\begin{align*}
+  I_{\mathrm{tri}} &= 2\gamma\int_{1/2}^1\int_x^1 x^{\gamma - 1} y^{\gamma - 1}(y - x) \dd y \dd x \\
+  &= 2\gamma\int_{1/2}^1 x^{\gamma - 1}\!\left(\frac{1 - x^{\gamma + 1}}{\gamma + 1} - x\frac{1 - x^\gamma}{\gamma}\right) \dd x \\
+  &= 2\gamma\!\left[\frac{1 - 2^{-\gamma}}{\gamma(\gamma + 1)} - \frac{1 - 2^{-2\gamma-1}}{(\gamma + 1)(2\gamma + 1)}
+     - \frac{1 - 2^{-\gamma-1}}{\gamma(\gamma + 1)} + \frac{1 - 2^{-2\gamma-1}}{\gamma(2\gamma + 1)}\right].
+\end{align*}
+
+\paragraph{3. Middle strip $I_{\mathrm{mid}}$ ($s \in [1/2, t_1]$, $0 \le t \le 1 - s$).}
+Integrating in $t$ first yields
+\begin{align*}
+  \int_0^{1-s}\!\left(\frac{1 - s}{s}(1 - t)^\gamma - t(1 - t)^{\gamma - 1}\right) \dd t
+  &\;=\; \frac{1 - s}{s} J_0(1 - s) - J_1(1 - s) \\
+  &\;=\; \frac{1 - s}{s(\gamma + 1)} - \frac{1}{\gamma(\gamma + 1)} + \frac{s^\gamma}{\gamma(\gamma + 1)}.
+\end{align*}
+Multiplying by $2\gamma(4 s)^{-\gamma}$ and integrating over $s \in [1/2, t_1]$ gives
+\[
+  I_{\mathrm{mid}} \;=\; 2\gamma\cdot 4^{-\gamma}\bigl[F_{\mathrm{mid}}(t_1) - F_{\mathrm{mid}}(\tfrac{1}{2})\bigr],
+  \qquad
+  F_{\mathrm{mid}}(s) \;:=\; -\frac{s^{-\gamma}}{\gamma(\gamma + 1)} + \frac{s^{1-\gamma}}{\gamma(\gamma - 1)} + \frac{s}{\gamma(\gamma + 1)}.
+\]
+
+\paragraph{4. Tail strip $I_{\mathrm{tail}}$ ($s \in [t_1, 1]$, $0 \le t \le t_c = \frac{\beta}{\beta + \gamma}$).}
+Using $\int_{t_1}^1 P(s)\dd s = I_3$ and $\beta J_0(t_c) - \gamma J_1(t_c) = \frac{1}{\gamma + 1}\bigl[\beta - 1 + (1 - t_c)^\gamma\bigr]$ (since $(\beta + \gamma)(1 - t_c) = \gamma$), we obtain
+\[
+  I_{\mathrm{tail}} \;=\; \frac{2 I_3}{\gamma + 1}\!\left[\beta - 1 + \left(\frac{\gamma}{\beta + \gamma}\right)^\gamma\right].
+\]
+
+Evaluating all four closed forms at $(\gamma, t_1) = (20/17, 7/8)$ gives the values listed in Table~\ref{tab:constants}.
+
+\begin{table}[htbp]
+\centering
+\caption{Verified constants for the closed-form three-piece profile~\eqref{eq:three_piece} at $(\gamma, t_1) = (20/17, 7/8)$, certified by exact rational interval arithmetic in \texttt{verify/verify\_closed\_form\_lt02.py}.}\label{tab:constants}
+\smallskip
+{\small
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Quantity & Value (12 digits) & Quantity & Value (12 digits) \\
+\midrule
+$I_1$ & $0.357819550922$ & $Y$ & $0.159539554262$ \\
+$I_2$ & $0.117879683043$ & $I_{\mathrm{tri}}$ & $0.043960223495$ \\
+$I_3 = \frac{1}{2} - I_1 - I_2$ & $0.024300766035$ & $I_{\mathrm{mid}}$ & $0.027780109681$ \\
+$P(t_1) = (7/2)^{-20/17}$ & $0.229044542304$ & $I_{\mathrm{tail}}$ & $0.000564963763$ \\
+$\beta$ & $0.178175525258$ & $I_+ = I_{\mathrm{tri}} + I_{\mathrm{mid}} + I_{\mathrm{tail}}$ & $0.072305296939$ \\
+$t_c = \beta/(\beta + \gamma)$ & $0.131529204184$ & $c_{\mathrm{cf}} = (Y + I_+)/(1 + Y)$ & $0.199945616645$ \\
+\bottomrule
+\end{tabular}
+}
+\end{table}

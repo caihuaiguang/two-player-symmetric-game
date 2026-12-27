@@ -1,0 +1,51 @@
+\section{Numerical Tightness Diagnostics for the Single-Profile Architecture}\label{app:tightness}
+
+Theorem~\ref{thm:cf} delivers $c_{\mathrm{cf}} \approx 0.19994562$, just $5.44 \times 10^{-5}$ below $1/5$. This appendix records numerical evidence (reproduced by \texttt{verify/verify\_tightness\_lp.py}) showing that $0.199945$ is a sharp floor of the \emph{single-profile survival-weighted DC architecture}---specifically, neither tuning $P(t)$ nor post-processing a single stationary point with standard linear-programming oracles breaks $0.199$. We emphasize that these diagnostics apply only to the single-profile template studied in this paper and do \emph{not} constitute a hardness barrier for symmetric approximate Nash equilibria in general.
+
+\subsection{Variational Sharpness of the Three-Piece Survival Profile}
+
+Retaining Theorem~\ref{thm:kernel_opt}'s exact pointwise-optimal hedging functional $c(P) := (Y(P) + I_+(P))/(1 + Y(P))$, we tested three relaxations of $P$:
+\begin{enumerate}
+  \item \textbf{Two-parameter optimization of~\eqref{eq:three_piece}:} Minimizing $c(\gamma, t_1)$ over $(1, 2) \times (1/2, 1)$ via $64$-node Gauss--Legendre quadrature yields the unique optimum $(\gamma^*, t_1^*) = (1.17684641, 0.87135775)$ with $c(\gamma^*, t_1^*) = 0.199945385358$, improving on $(\gamma, t_1) = (20/17, 7/8)$ by only $2.31\times 10^{-7}$.
+  \item \textbf{Support extensions $[0, T]$ ($T > 1$) and $[-a, 1]$ ($a > 0$):} For $s > 1$, $h(s)(1 - s) < 0$ while $h(t)t$ stays large on $t > 1$; free monotone optimization collapses mass on $(1, T]$ back to $0$ (e.g., $P(t) = e^{-2t}$ gives $0.21301396$ even under pointwise-optimal hedging). Shifting support into $[-a, 0)$ introduces positive kernel mass on $[-a, 0)^2$ that raises $I_+$ faster than $Y$, driving $a \to 0^+$.
+  \item \textbf{Free monotone profiles on $[0, 1]$:} Optimizing unconstrained non-increasing piecewise profiles on $64$--$256$ knots converges directly back to the three-piece hazard law ($h(s) = \gamma/(1 - s)$ on $[0, 1/2]$, $h(t) = \gamma/t$ on $[1/2, t_1]$, steep cutoff on $[t_1, 1]$) and stalls strictly above $0.199945$.
+\end{enumerate}
+
+\subsection{Zero-Relaxation-Gap Realizable-Game Adversarial LPs}
+
+Theorem~\ref{thm:cf} relaxes $\Reg(q_\alpha) \le 1 - q_\alpha^\top A q_\alpha$ (ignoring $\max_i (A q_\alpha)_i \le 1$) and invokes Clarke stationarity only at $q = q_P$. To check whether exact best-response payoffs, universal Clarke stationarity, pairwise strategy mixtures, and standard LP oracles close any gap, we construct a finite-dimensional \emph{realizable-game adversarial LP} on a discrete $L$-node grid of~\eqref{eq:three_piece} ($0 = \tilde t_0 < \tilde t_1 < \cdots < \tilde t_{L-1} < 1$, weights $\tilde w_r = P_r - P_{r+1}$ normalized so $\sum_{r=0}^{L-1} 2 P_{r+1}(\tilde t_{r+1} - \tilde t_r) = 1$). We allocate explicit pure-strategy witness indices $0, 1, \dots, N_{\mathrm{act}} - 1$ for:
+\begin{itemize}
+  \item the stationary strategy $p^*$ (index $0$) and trajectory maximizers $u_0, \dots, u_{L-1}$ (indices $1, \dots, L$);
+  \item an explicit best-response witness $b(q) \in \{0, \dots, N_{\mathrm{act}} - 1\}$ for every evaluated candidate strategy $q$;
+  \item optional exact LP oracle witnesses with universal primal--dual inequalities across all actions: minimax/maximin pairs of $A$ and $A^\top$ (\texttt{MM}), a skew-symmetric zero-sum strategy $(A - A^\top) p_K \le 0$ (\texttt{ZS}), and $20$ anchored strategy-mixing LPs (\texttt{SM}) across five anchors and four weight pairs.
+\end{itemize}
+Maximizing $c$ over all $A \in [0, 1]^{N_{\mathrm{act}} \times N_{\mathrm{act}}}$ subject to the envelope inequalities at $p^*$, universal Clarke stationarity against all $N_{\mathrm{act}}$ actions, exact best-response inequalities $(Aq)_i \le (Aq)_{b(q)}$, all LP oracle constraints, and $\Reg(q) = (Aq)_{b(q)} - q^\top A q \ge c$ is a single exact linear program whose optimal matrix $A^*$ is a literally realizable symmetric game.
+
+\begin{table}[t]
+\centering
+\caption{Realizable-game adversarial LP diagnostics (\texttt{verify/verify\_tightness\_lp.py}). Top: scaling with discrete node count $L$, comparing the baseline IBP relaxation, exact best response $+$ universal KKT, and pairwise mixtures. Bottom: adding minimax/maximin pairs (\texttt{MM}), skew zero-sum strategy (\texttt{ZS}), and $20$ anchored strategy-mixing LPs (\texttt{SM}) across up to $237$ candidate strategies.}\label{tab:tightness}
+\smallskip
+{\small
+\renewcommand{\arraystretch}{1.12}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Profile & $L$ & Baseline $c_0$ & Exact BR $+$ KKT ($\Delta$) & $+$ Mixtures ($\Delta$) & $N_{\mathrm{act}}$ \\
+\midrule
+Three-piece & $16$ & $0.226723$ & $0.223377$ ($-0.003346$) & $0.223377$ ($-0.003346$) & $49$ \\
+Three-piece & $32$ & $0.212544$ & $0.210793$ ($-0.001751$) & $0.210790$ ($-0.001754$) & $73$ \\
+Three-piece & $48$ & $0.208112$ & $0.206927$ ($-0.001185$) & $0.206925$ ($-0.001187$) & $97$ \\
+Three-piece & $64$ & $0.205962$ & $0.205066$ ($-0.000897$) & $0.205064$ ($-0.000898$) & $121$ \\
+\midrule
+\multicolumn{2}{@{}l}{Augmented LP Oracle Suite} & Mode & Blocks & Realizable $c^*$ & $N_{\mathrm{act}}$ / Cands \\
+\midrule
+Symmetric TS~\cite{kontogiannis2011approximability} & $1$ & Mixtures & none & $0.333333$ & $13$ / $12$ \\
+Symmetric TS~\cite{kontogiannis2011approximability} & $1$ & Augmented & \texttt{MM, ZS, SM} & $0.333333$ & $254$ / $208$ \\
+Three-piece & $16$ & Augmented & \texttt{MM, ZS, SM} & $0.223374$ & $290$ / $229$ \\
+Three-piece & $32$ & Augmented & \texttt{MM, ZS, SM} & $0.210790$ & $314$ / $237$ \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+Table~\ref{tab:tightness} highlights two diagnostics: (i)~the exact-BR $+$ universal-KKT improvement over the baseline IBP relaxation vanishes cleanly as $\approx -0.057/L$ ($-0.003346$ at $L = 16$ down to $-0.000897$ at $L = 64$), tracking the $O(1/L)$ left-endpoint discretization error of $c_0(L) \to 0.1999456$; and (ii)~appending pairwise mixtures and all three LP oracle blocks (\texttt{MM, ZS, SM}, up to $N_{\mathrm{act}} = 314$ actions and $237$ candidates) shifts $c^*$ by at most $3\times 10^{-6}$, because the adversary decouples external oracle witnesses into a rock--paper--scissors / matching-pennies block that satisfies every linear oracle inequality while maintaining regret $\ge c^*$.
