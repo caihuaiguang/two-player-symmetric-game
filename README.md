@@ -198,7 +198,7 @@ tectonic main.tex
 ## References
 
 - **Kontogiannis, S., & Spirakis, P. (2011).** *Approximability of Symmetric Bimatrix Games and Related Experiments.* In *Experimental Algorithms (SEA 2011)*, LNCS vol. 6630, pp. 1–20, Springer. DOI: [10.1007/978-3-642-20662-7_1](https://doi.org/10.1007/978-3-642-20662-7_1)
-- **Soleymani, A., Jaillet, P., & Farina, G. (2026).** *Breaking the $1/3$ Barrier for Approximate Nash Equilibria in Symmetric Bimatrix Games.* arXiv: [2610.25524](https://arxiv.org/abs/2610.25524)
+- **Soleymani, A., Jaillet, P., & Farina, G. (2026).** *Breaking the 1/3 Barrier for Approximate Nash Equilibria in Symmetric Bimatrix Games.* arXiv: [2610.25524](https://arxiv.org/abs/2610.25524)
 - **Wang, Y. (2026).** *Exact Tightness of the Repair-LP Template for Symmetric Approximate Nash Equilibria.* Preprint, Zenodo DOI: [10.5281/zenodo.24934657](https://doi.org/10.5281/zenodo.24934657)
 
 *(See [`paper/refs.bib`](paper/refs.bib) for the full 29-entry bibliography.)*
