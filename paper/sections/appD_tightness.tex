@@ -21,7 +21,7 @@ Theorem~\ref{thm:cf} relaxes $\Reg(q_\alpha) \le 1 - q_\alpha^\top A q_\alpha$ (
 \end{itemize}
 Maximizing $c$ over all $A \in [0, 1]^{N_{\mathrm{act}} \times N_{\mathrm{act}}}$ subject to the envelope inequalities at $p^*$, universal Clarke stationarity against all $N_{\mathrm{act}}$ actions, exact best-response inequalities $(Aq)_i \le (Aq)_{b(q)}$, all LP oracle constraints, and $\Reg(q) = (Aq)_{b(q)} - q^\top A q \ge c$ is a single exact linear program whose optimal matrix $A^*$ is a literally realizable symmetric game.
 
-\begin{table}[t]
+\begin{table}[htbp]
 \centering
 \caption{Realizable-game adversarial LP diagnostics (\texttt{verify/verify\_tightness\_lp.py}). Top: scaling with discrete node count $L$, comparing the baseline IBP relaxation, exact best response $+$ universal KKT, and pairwise mixtures. Bottom: adding minimax/maximin pairs (\texttt{MM}), skew zero-sum strategy (\texttt{ZS}), and $20$ anchored strategy-mixing LPs (\texttt{SM}) across up to $237$ candidate strategies.}\label{tab:tightness}
 \smallskip

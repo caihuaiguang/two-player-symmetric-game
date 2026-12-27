@@ -3,7 +3,7 @@
 Theorem~\ref{thm:ibp} reduces the regret of a Clarke stationary point $p^*$ to an integral of $K_P(s, t) = 2P(s)P(t)[h(s)(1-s) - h(t)t]$ against the bounded function $u(s)^\top A u(t) \in [0, 1]$. To push below $1/5$, we combine two complementary mechanisms:
 \begin{enumerate}
   \item \textbf{Kill the right half $t \ge 1/2$:} choose the hazard rate $h$ so that $h(s)(1-s) \le \gamma \le h(t)t$ whenever $t \ge 1/2$, making $K_P(s, t) \le 0$ identically on $[0, 1] \times [1/2, 1]$.
-  \item \textbf{Hedge the left square $[0, 1/2]^2$:} if $u(s)^\top A u(t)$ is close to $1$ on $[0, 1/2]^2$ (the worst case for $\Reg(p^*)$), then any prefix average $q_\alpha$ of $u(t)$ on $[0, \alpha]$ ($\alpha \le 1/2$) earns a high self-payoff $q_\alpha^\top A q_\alpha$, forcing $\Reg(q_\alpha) \le 1 - q_\alpha^\top A q_\alpha$ to be small!
+  \item \textbf{Hedge the left square $[0, 1/2]^2$:} if $u(s)^\top A u(t)$ is close to $1$ on $[0, 1/2]^2$ (the worst case for $\Reg(p^*)$), then any prefix average $q_\alpha$ of $u(t)$ on $[0, \alpha]$ ($\alpha \le 1/2$) earns a high self-payoff $q_\alpha^\top A q_\alpha$, forcing $\Reg(q_\alpha) \le 1 - q_\alpha^\top A q_\alpha$ to be small.
 \end{enumerate}
 
 \subsection{The Three-Piece Survival Profile and Continuous Prefix Hedging}
@@ -31,12 +31,6 @@ and $I_3 := \frac{1}{2} - I_1 - I_2$, the tail integral $\int_{t_1}^1 P(t)\dd t 
   \beta \;=\; \frac{(4 t_1)^{-\gamma}(1 - t_1)}{I_3} - 1 \;\approx\; 0.178175525258.
 \end{equation}
 
-\begin{figure}[t]
-\centering
-\input{figures/fig2_profile.tex}
-\caption{\textbf{Three-piece survival profile and kernel factorization.} (a)~The three-piece profile~\eqref{eq:three_piece} ($\gamma = 20/17$, $t_1 = 7/8$) compared against the exponential warm-up $e^{-2t}$. (b)~Matching $h(s)(1-s)$ on $[0, 1/2]$ and $h(t)t$ on $[1/2, t_1]$ to the same threshold $\gamma = 20/17$ ensures $h(t)t \ge \gamma \ge h(s)(1-s)$ for all $t \ge 1/2$, forcing $K_P(s, t) \le 0$ throughout the entire right half $[0, 1] \times [1/2, 1]$.}\label{fig:profile}
-\end{figure}
-
 Direct differentiation confirms that $P$ is continuous on $[0, 1]$ with $P(0) = 1$, $P(1) = 0$, $w(t) = -P'(t) > 0$ on $(0, 1)$, and
 \[
   h(t)(1 - t) = \begin{cases}
@@ -52,6 +46,12 @@ Direct differentiation confirms that $P$ is continuous on $[0, 1]$ with $P(0) = 
   \end{cases}
 \]
 because $7\beta \approx 1.24722868 > 20/17 \approx 1.17647059$. Consequently, $K_P(s, t) \le 0$ everywhere on $[0, 1] \times [1/2, 1]$ (Figure~\ref{fig:profile}(b)).
+
+\begin{figure}[htbp]
+\centering
+\input{figures/fig2_profile.tex}
+\caption{\textbf{Three-piece survival profile and kernel factorization.} (a)~The three-piece profile~\eqref{eq:three_piece} ($\gamma = 20/17$, $t_1 = 7/8$) compared against the exponential warm-up $e^{-2t}$. (b)~Matching $h(s)(1-s)$ on $[0, 1/2]$ and $h(t)t$ on $[1/2, t_1]$ to the same threshold $\gamma = 20/17$ ensures $h(t)t \ge \gamma \ge h(s)(1-s)$ for all $t \ge 1/2$, forcing $K_P(s, t) \le 0$ throughout the entire right half $[0, 1] \times [1/2, 1]$.}\label{fig:profile}
+\end{figure}
 
 \begin{remark}[Why three pieces rather than two]
 Without the third piece (extending $(4t)^{-\gamma_0}$ all the way to $t = 1$ and solving $I_1(\gamma_0) + I_2(\gamma_0; 1) = 1/2$), one obtains $\gamma_0 \approx 1.1853419$ with $P(1) \approx 0.19335$ and a prefix-hedged bound of $0.20009177$, missing $1/5$ by $9.18\times 10^{-5}$. Driving $P(t)$ down to $0$ on $[7/8, 1]$ reallocates survival mass away from the tail (where $1 - s$ is tiny), letting $\gamma$ drop to $20/17$ and pushing the bound cleanly below $1/5$.
@@ -113,7 +113,7 @@ Let $R_* := \min\bigl(\Reg(p^*), \inf_{\alpha \in (0, 1/2]} \Reg(q_\alpha)\bigr)
 Since $u(s)^\top A u(t) \in [0, 1]$ everywhere, the double integral is at most $I_+ := \int_0^1\int_0^1 (K_P(s, t) - W_{\mathrm{pre}}(s, t))_+ \dd s \dd t$. Examining the sign of $K_P - W_{\mathrm{pre}}$ on each cell of $[0, 1]^2$ (Figure~\ref{fig:kernel}):
 \begin{enumerate}
   \item \textbf{Right half ($t \in [1/2, 1]$, $s \in [0, 1]$):} $W_{\mathrm{pre}} = 0$ and $K_P(s, t) \le 0$, contributing $0$ to $I_+$.
-  \item \textbf{Left square ($s, t \in [0, 1/2]$):} here $K_P(s, t) = 2\gamma P(s)P(t)\frac{1 - 2t}{1 - t}$. For $s \le t$, we have $\max(s, t) = t$ and thus $K_P(s, t) - W_{\mathrm{pre}}(s, t) = 0$ identically! For $0 \le t < s \le 1/2$,
+  \item \textbf{Left square ($s, t \in [0, 1/2]$):} here $K_P(s, t) = 2\gamma P(s)P(t)\frac{1 - 2t}{1 - t}$. For $s \le t$, we have $\max(s, t) = t$ and thus $K_P(s, t) - W_{\mathrm{pre}}(s, t) = 0$ identically. For $0 \le t < s \le 1/2$,
   \[
     K_P(s, t) - W_{\mathrm{pre}}(s, t)
     \;=\; 2\gamma P(s) P(t)\!\left(\frac{1 - 2t}{1 - t} - \frac{1 - 2s}{1 - s}\right)

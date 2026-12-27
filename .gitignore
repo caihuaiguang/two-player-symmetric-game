@@ -15,5 +15,8 @@ venv/
 *.synctex.gz
 *.toc
 
+# Lean 4 build artifacts
+lean/.lake/
+
 # OS
 .DS_Store

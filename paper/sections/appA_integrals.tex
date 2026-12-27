@@ -12,17 +12,16 @@ By symmetry of $W_{\mathrm{pre}}$ on $[0, 1/2]^2$, substituting $x = 1 - s \in [
 \[\begin{aligned}
   Y &= 2\int_0^{1/2} 2\gamma(1 - s)^\gamma \frac{1 - 2s}{1 - s}\, J_0(s) \dd s
      = \frac{4\gamma}{\gamma + 1}\int_{1/2}^1 (2x - 1) x^{\gamma - 1}\bigl(1 - x^{\gamma + 1}\bigr) \dd x \\
-    &= \frac{4\gamma}{\gamma + 1}\!\left[\frac{2(1 - 2^{-\gamma-1})}{\gamma + 1} - \frac{1 - 2^{-\gamma}}{\gamma}
-       - \frac{2(1 - 2^{-2\gamma-2})}{2\gamma + 2} + \frac{1 - 2^{-2\gamma-1}}{2\gamma + 1}\right].
+    &= \frac{4\gamma}{\gamma + 1}\!\left[\frac{(1 - 2^{-\gamma-1})^2}{\gamma + 1} - \frac{1 - 2^{-\gamma}}{\gamma}
+       + \frac{1 - 2^{-2\gamma-1}}{2\gamma + 1}\right].
 \end{aligned}\]
 
 \paragraph{2. Triangle integral $I_{\mathrm{tri}}$ ($0 \le t < s \le 1/2$).}
 Substituting $x = 1 - s$ and $y = 1 - t$ ($1/2 \le x < y \le 1$) gives
 \begin{align*}
   I_{\mathrm{tri}} &= 2\gamma\int_{1/2}^1\int_x^1 x^{\gamma - 1} y^{\gamma - 1}(y - x) \dd y \dd x \\
-  &= 2\gamma\int_{1/2}^1 x^{\gamma - 1}\!\left(\frac{1 - x^{\gamma + 1}}{\gamma + 1} - x\frac{1 - x^\gamma}{\gamma}\right) \dd x \\
-  &= 2\gamma\!\left[\frac{1 - 2^{-\gamma}}{\gamma(\gamma + 1)} - \frac{1 - 2^{-2\gamma-1}}{(\gamma + 1)(2\gamma + 1)}
-     - \frac{1 - 2^{-\gamma-1}}{\gamma(\gamma + 1)} + \frac{1 - 2^{-2\gamma-1}}{\gamma(2\gamma + 1)}\right].
+  &= 2\gamma\int_{1/2}^1 x^{\gamma - 1}\!\left(\frac{1 - x^{\gamma + 1}}{\gamma + 1} - x\frac{1 - x^\gamma}{\gamma}\right) \dd x
+  \;=\; \frac{2}{\gamma + 1}\!\left[\frac{1 - 2^{-2\gamma-1}}{2\gamma + 1} - 2^{-\gamma - 1}\right].
 \end{align*}
 
 \paragraph{3. Middle strip $I_{\mathrm{mid}}$ ($s \in [1/2, t_1]$, $0 \le t \le 1 - s$).}
@@ -30,7 +29,7 @@ Integrating in $t$ first yields
 \begin{align*}
   \int_0^{1-s}\!\left(\frac{1 - s}{s}(1 - t)^\gamma - t(1 - t)^{\gamma - 1}\right) \dd t
   &\;=\; \frac{1 - s}{s} J_0(1 - s) - J_1(1 - s) \\
-  &\;=\; \frac{1 - s}{s(\gamma + 1)} - \frac{1}{\gamma(\gamma + 1)} + \frac{s^\gamma}{\gamma(\gamma + 1)}.
+  &\;=\; \frac{1}{s(\gamma + 1)} - \frac{1}{\gamma} + \frac{s^\gamma}{\gamma(\gamma + 1)}.
 \end{align*}
 Multiplying by $2\gamma(4 s)^{-\gamma}$ and integrating over $s \in [1/2, t_1]$ gives
 \[

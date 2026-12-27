@@ -1,4 +1,4 @@
-\section{Exact Rational Certificate and Verification Suite}\label{app:cert}
+\section{Algorithmic Details: Exact Certificate, Inner-Solver Proof, and Verification Suite}\label{app:cert}
 
 \subsection{Zero-Float Bernstein Subdivision Certificate}
 
@@ -10,7 +10,58 @@ On each grid cell $[\hat t_a, \hat t_{a+1}] \times [\hat t_b, \hat t_{b+1}]$ ($0
   \item Rewriting this polynomial in the $(2, 2)$ bivariate Bernstein basis $\{B_{i,2}(\xi) B_{j,2}(\zeta)\}_{0 \le i,j \le 2}$ on $[0, 1]^2$ yields $9$ exact rational coefficients $c_{i,j}$.
   \item By the convex-hull property of Bernstein polynomials, if $\max_{i,j} c_{i,j} \le 0$ then the cell contributes $0$ to $\iint (K_P - W_{\mathrm{rat}})_+$; if $\min_{i,j} c_{i,j} \ge 0$ then the cell's exact contribution equals its area times $\frac{1}{9}\sum_{i,j} c_{i,j}$; otherwise, the cell is subdivided dyadically by exact de Casteljau bisection up to depth $5$, and any remaining sign-indefinite subcell is rigorously upper-bounded by $\text{area} \times \frac{1}{9}\sum_{i,j} \max(c_{i,j}, 0)$.
 \end{itemize}
-Every step uses Python's arbitrary-precision \texttt{fractions.Fraction} arithmetic with zero floating-point operations. Across all $64 \times 64$ cells, this certifies~\eqref{eq:cert_params}--\eqref{eq:cert_bound}: $P(0) = 1$, $\int_0^1 P(t)\dd t = 1/2$, $w_{\min} = \frac{31195481}{100000000} > 0$, $Y_{\mathrm{rat}} = \frac{3997621}{25000000}$, $I_{\mathrm{ub}} \le 0.072044143500$, and $c_{\mathrm{exact}} = (Y_{\mathrm{rat}} + I_{\mathrm{ub}})/(1 + Y_{\mathrm{rat}}) \le 0.199972424893 < 1/5$.
+Every step uses Python's arbitrary-precision \texttt{fractions.Fraction} arithmetic with zero floating-point operations. Across all $64 \times 64$ cells, this certifies~\eqref{eq:cert_params}--\eqref{eq:cert_bound} with exact rational values
+\begin{gather*}
+  P(0) = 1, \qquad
+  \int_0^1 P(t)\dd t = \frac{1}{2}, \qquad
+  P(1) = \frac{1647353357490603301}{18338575000000000000}, \\
+  w_{\min} = \frac{31195481}{100000000}, \qquad
+  Y_{\mathrm{rat}} = \frac{3997621}{25000000},
+\end{gather*}
+$I_{\mathrm{ub}} \le 0.072044143500$, and $c_{\mathrm{exact}} = (Y_{\mathrm{rat}} + I_{\mathrm{ub}})/(1 + Y_{\mathrm{rat}}) \le 0.199972424893 < 1/5$.
+
+\subsection{Proof of Cutting-Plane Complexity (Lemma~\ref{lem:prox_inner}(2))}\label{app:cutting_plane}
+
+We first prove Lemma~\ref{lem:prox_inner}(2) on the single simplex $\Delta_n$, and then record the direct extension to the $\ell$-player product simplex $\mathcal{X} = \prod_{a \in V} \Delta_{n_a}$ used in Theorem~\ref{thm:polymatrix}(2). Set $G_k := 5\sqrt{n}$, $B_k := 6$, and
+\[
+  \tilde\delta \;:=\; \min\!\left(\frac{\delta_{\mathrm{sub}}}{6},\; \frac{\delta_{\mathrm{sub}}^2}{24 G_k^2},\; \frac{2}{3}\right) \;<\; B_k.
+\]
+Parametrize the $n$-dimensional epigraph domain $\Delta_n \times [-1, 2]$ in exact rational coordinates $z = (q_1, \dots, q_{n-1}, \eta) \in \R^n$ with $q_n := 1 - \sum_{i=1}^{n-1} q_i$ (contained in the Euclidean ball of radius $R_{\mathrm{init}} = 3$ around $(0, \dots, 0, \frac{1}{2})$). Initialize with $g_0 \in \partial f_P(p^{(k)})$ and $U_0 := \psi_k(p^{(k)})$, and set
+\[
+  F_{\mathrm{prox}}(q, \eta) \;:=\; \eta - \langle v_k, q\rangle + \frac{1}{2}\|q - p^{(k)}\|_1^2 + \frac{1}{2}\|q - p^{(k)}\|_2^2.
+\]
+At query $(q_t, \eta_t) \in \Delta_n \times [-1, 2]$:
+\begin{itemize}
+  \item if $f_P(q_t) > \eta_t$, compute $g_t \in \partial f_P(q_t)$ via the $1$D upper-envelope oracle and return the epigraph cut $\langle g_t, q\rangle \le \eta$;
+  \item otherwise $f_P(q_t) \le \eta_t$; update $U \leftarrow \min(U, \psi_k(q_t))$ (so $F_{\mathrm{prox}}(q_t, \eta_t) \ge \psi_k(q_t) \ge U > U - \tilde\delta$) and separate $(q_t, \eta_t)$ from the convex level set $\{F_{\mathrm{prox}}(q, \eta) \le U - \tilde\delta\}$ by a supporting hyperplane using the exact rational subgradient $\bigl(-v_k + \|q_t - p^{(k)}\|_1\,\mathrm{sgn}(q_t - p^{(k)}) + (q_t - p^{(k)}),\; 1\bigr) \in \partial F_{\mathrm{prox}}(q_t, \eta_t)$.
+\end{itemize}
+
+Suppose for contradiction that after termination with cuts $\{g_j\}_{j=1}^J$ and best upper bound $U_J = \psi_k(q_{\mathrm{best}})$, the exact QP~\eqref{eq:qp} optimum $(p_{\mathrm{qp}}^{(k+1)}, \eta^*)$ has value $L_J := \hat\psi_{k, J}(p_{\mathrm{qp}}^{(k+1)}) < U_J - 3\tilde\delta$. Define
+\[
+  \theta := \frac{\tilde\delta}{2 B_k} \le \frac{1}{18}, \qquad
+  \bar q := (1 - \theta)p_{\mathrm{qp}}^{(k+1)} + \theta\frac{\one}{n}, \qquad
+  \bar\eta := (1 - \theta)\eta^* + \theta + \tilde\delta, \qquad
+  r := \frac{\tilde\delta}{2n B_k + 2(1 + G_k)}.
+\]
+Since $\|g_j\|_\infty \le \frac{1}{2}$, we have $\eta^* \in [-\frac{1}{2}, \frac{1}{2}]$, $L_J \ge -\frac{3}{2}$, and $F_{\mathrm{prox}}(\frac{\one}{n}, 1) - L_J \le (1 + 2 + 1) - (-\frac{3}{2}) = \frac{11}{2} < B_k$. On $\Delta_n$, every subgradient of $f_P$, $-\langle v_k, \cdot\rangle$, $\frac{1}{2}\|\cdot - p^{(k)}\|_1^2$, and $\frac{1}{2}\|\cdot - p^{(k)}\|_2^2$ has $\ell_2$-norm at most $\frac{1}{2}\sqrt{n}$, $\sqrt{n}$, $2\sqrt{n}$, and $\sqrt{2} \le \sqrt{2n}$, respectively, so both $F_{\mathrm{prox}}(\cdot, \eta)$ and $\psi_k$ are $G_k$-Lipschitz in $\|\cdot\|_2$ (since $\frac{7}{2} + \sqrt{2} < 5$). Hence every point $(q, \eta)$ with $\one^\top q = 1$ inside the Euclidean ball of radius $r$ around $(\bar q, \bar\eta)$ satisfies:
+\begin{itemize}
+  \item $q_i \ge \theta/n - r > 0$ (so $q \in \Delta_n$) and $\eta \in [-\frac{1}{2} + \tilde\delta - r,\, \frac{19}{36} + \tilde\delta + r] \subset [-1, 2]$;
+  \item $\langle g_j, q\rangle - \eta \le -\tilde\delta + (\frac{1}{2}\sqrt{n} + 1)r < 0$ for all $j \in [J]$;
+  \item $F_{\mathrm{prox}}(q, \eta) \le L_J + \theta B_k + \tilde\delta + (1 + G_k)r < L_J + 2\tilde\delta < U_J - \tilde\delta \le U_t - \tilde\delta$ for every prior threshold $U_t$.
+\end{itemize}
+In the rational coordinate chart $z = (q_1, \dots, q_{n-1}, \eta)$, the Euclidean ball of radius $r' := r/\sqrt{n}$ around $(\bar q_1, \dots, \bar q_{n-1}, \bar\eta)$ maps inside this radius-$r$ ball, so it satisfies every accumulated cut. Since $1/r' = O(n^{5/2}/\delta_{\mathrm{sub}}^2)$, this contradicts volume termination after $O(n\log(R_{\mathrm{init}}/r')) = O(n\log(2n/\delta_{\mathrm{sub}}))$ volumetric steps~\cite{vaidya1996new,lee2015faster} or $O(n^2\log(2n/\delta_{\mathrm{sub}}))$ GLS ellipsoid steps~\cite{grotschel1988geometric}.
+
+Consequently $U_J - L_J \le 3\tilde\delta$. Because $\hat\psi_{k, J}(q_{\mathrm{best}}) \le \psi_k(q_{\mathrm{best}}) = U_J$, $1$-strong convexity of $\hat\psi_{k, J}$ in $\|\cdot\|_2$ around $p_{\mathrm{qp}}^{(k+1)}$ yields $\|q_{\mathrm{best}} - p_{\mathrm{qp}}^{(k+1)}\|_2 \le \sqrt{6\tilde\delta}$. Finally, $G_k$-Lipschitzness of $\psi_k$ on $\Delta_n$ gives
+\[
+  \delta_{\mathrm{in}}^{(k)}
+  \;=\; \psi_k\bigl(p_{\mathrm{qp}}^{(k+1)}\bigr) - L_J
+  \;\le\; G_k\|p_{\mathrm{qp}}^{(k+1)} - q_{\mathrm{best}}\|_2 + (U_J - L_J)
+  \;\le\; G_k\sqrt{6\tilde\delta} + 3\tilde\delta
+  \;\le\; \delta_{\mathrm{sub}}.
+\]
+
+\paragraph{Extension to the product simplex $\mathcal{X} = \prod_{a \in V}\Delta_{n_a}$ (Theorem~\ref{thm:polymatrix}(2)).}
+With total actions $N = \sum_{a \in V} n_a$, $|V| = \ell$, total degree $D = 2|E| \le N^2$, and degree-weighted block regularizer $\frac{1}{2}\sum_{a \in V}\frac{d_a}{D}(\|q_a - p_a^{(k)}\|_1^2 + \|q_a - p_a^{(k)}\|_2^2)$, the same bounds $B_k = 6$ and $G_k = 5\sqrt{N}$ hold unchanged (since $\sum_{a \in V}\frac{d_a}{D} = 1$), while $\hat\psi_{k, J}$ is $\sigma_2$-strongly convex in $\|\cdot\|_2$ with $\sigma_2 := d_{\min}/D \ge 1/D \ge 1/N^2$. Dropping the last coordinate of each player block parametrizes $\mathcal{X} \times [-1, 2]$ in $\R^{N - \ell + 1}$ inside radius $R_{\mathrm{init}} := \sqrt{\ell + 3}$ with chart distortion factor $\sqrt{\max_a n_a} \le \sqrt{N}$ ($r' := r/\sqrt{N}$). Replacing $\delta_{\mathrm{sub}}^2/(24 G_k^2)$ by $\sigma_2\delta_{\mathrm{sub}}^2/(24 G_k^2)$ and $2n B_k$ by $2N B_k$ preserves $\log(R_{\mathrm{init}}/r') = O(\log(2N/\delta_{\mathrm{sub}}))$, certifying $\delta_{\mathrm{in}}^{(k)} \le \delta_{\mathrm{sub}}$ in $O(N\log(2N/\delta_{\mathrm{sub}}))$ volumetric or $O(N^2\log(2N/\delta_{\mathrm{sub}}))$ GLS ellipsoid oracle calls. \hfill$\square$
 
 \subsection{Reproducible Companion Scripts}
 

@@ -17,7 +17,7 @@ with player $a$'s regret $\Reg_a(p) := \max_{i \in [n_a]} (v_a(p))_i - p_a^\top 
 where
 \begin{align*}
   f_{\mathrm{poly}}(p) &:= \frac{1}{D}\sum_{a \in V} d_a \int_0^1 w(t)\, M_t^{(a)}(p_{-a}) \dd t, \\
-  Q_{\mathrm{poly}}(p) &:= \frac{1}{2D}\sum_{\{a, b\} \in E} p_a^\top \bigl(A_{ab} + A_{ba}^\top\bigr) p_b \;=:\; \frac{1}{2} p^\top H_{\mathrm{poly}} p.
+  Q_{\mathrm{poly}}(p) &:= \frac{1}{2D}\sum_{\{a, b\} \in E} p_a^\top \bigl(A_{ab} + A_{ba}^\top\bigr) p_b.
 \end{align*}
 Observe that $\nabla_{p_a} Q_{\mathrm{poly}}(p) = \frac{d_a}{2D}\bigl(v_a(p) + \tilde v_a(p)\bigr)$ and $\langle \nabla Q_{\mathrm{poly}}(p), p \rangle = \frac{1}{D}\sum_{a \in V} d_a\, p_a^\top v_a(p)$.
 
@@ -29,7 +29,7 @@ Let $G = (V, E)$ be any edge-uniform undirected polymatrix game with $A_{ab} \in
     \min\!\left(\tfrac{1}{D}\sum_{a \in V} d_a\,\Reg_a(p^*),\; \inf_{\alpha \in (0, 1/2]} \tfrac{1}{D}\sum_{a \in V} d_a\,\Reg_a(q_\alpha)\right)
     \le c_{\mathrm{cf}} = 0.199945616645\ldots < \tfrac{1}{5}.
   \end{equation}
-  \item \textbf{Deterministic polynomial-time algorithm:} With the certified rational profile~\eqref{eq:cert_params}--\eqref{eq:cert_bound}, running Algorithm~\ref{alg:prox_dc} on $\mathcal{X}$ with exact proximal parameter $\rho := \max(N/D, 1)$, grid denominator $N_{\mathrm{grid}} := \lceil 6N/\delta_{\mathrm{in}}\rceil$ applied per player block, and $T \le \lceil 17N/\varepsilon_{\mathrm{kkt}}^2\rceil$ outer steps returns in deterministic time $\mathrm{poly}(N, 1/\delta, L_A)$ a rational profile $\hat p \in \mathcal{X}$ satisfying
+  \item \textbf{Deterministic polynomial-time algorithm:} With the certified rational profile~\eqref{eq:cert_params}--\eqref{eq:cert_bound}, running Algorithm~\ref{alg:prox_dc} on $\mathcal{X}$ with the degree-weighted block proximal regularizer $\frac{1}{2}\sum_{a \in V}\frac{d_a}{D}(\|q_a - p_a^{(k)}\|_1^2 + \|q_a - p_a^{(k)}\|_2^2)$, grid denominator $N_{\mathrm{grid}} := \lceil 6N/\delta_{\mathrm{in}}\rceil$ applied per player block, and $T \le \lceil 192/\varepsilon_{\mathrm{kkt}}^2\rceil = O(1/\delta^2)$ outer steps returns in deterministic time $\mathrm{poly}(N, 1/\delta, L_A)$ a rational profile $\hat p \in \mathcal{X}$ satisfying
   \begin{equation}\label{eq:poly_algo}
     \frac{1}{D}\sum_{a \in V} d_a\,\Reg_a(\hat p) \;\le\; c_{\mathrm{exact}} + \delta \;\le\; 0.199972424893 + \delta.
   \end{equation}
@@ -58,17 +58,22 @@ using $u_a(s)^\top A_{ba}^\top u_b(t) = u_b(t)^\top A_{ba} u_a(s)$ and relabelin
   \;\le\; \frac{2}{\sqrt{w_{\min}}}\sqrt{\sum_{a \in V}\frac{d_a n_a}{D}}\,\sqrt{\sum_{a \in V}\frac{d_a}{D} r_w^{(a)}(j; p)}
   \;\le\; 2\sqrt{\frac{N}{w_{\min}}}\,\sqrt{r_w^{\mathrm{poly}}(j; p)}.
 \]
-On the tangent space $\mathcal{T}$ of $\mathcal{X}$ with orthogonal projector $\Pi_{\mathcal{T}}$, subtracting the block-constant matrix $C$ with $(a, b)$-block $\frac{1}{2D}\one_{n_a}\one_{n_b}^\top$ ($\{a, b\} \in E$) gives
+For any tangent displacement $d = (d_a)_{a \in V}$ with $\one_{n_a}^\top d_a = 0$, subtracting $\one_{n_a}\one_{n_b}^\top$ from $A_{ab} + A_{ba}^\top \in [0, 2]^{n_a \times n_b}$ gives entries in $[-1, 1]$, whence AM--GM yields
 \[
-  L_2^-,\, L_2^+ \;\le\; \|\Pi_{\mathcal{T}} H_{\mathrm{poly}} \Pi_{\mathcal{T}}\|_2 \;\le\; \|H_{\mathrm{poly}} - C\|_F
-  \;\le\; \frac{1}{2D}\sqrt{\sum_{\{a,b\}\in E} 2 n_a n_b} \;<\; \frac{N}{2D}.
+  \bigl|Q_{\mathrm{poly}}(d)\bigr|
+  \;\le\; \frac{1}{2D}\sum_{\{a,b\}\in E}\|d_a\|_1\|d_b\|_1
+  \;\le\; \frac{1}{4}\sum_{a \in V}\frac{d_a}{D}\|d_a\|_1^2,
+  \qquad
+  \bigl\|(\nabla Q_{\mathrm{poly}}(d))_a\bigr\|_\infty
+  \;\le\; \frac{1}{2D}\sum_{b \sim a}\|d_b\|_1.
 \]
-Because $\mathrm{diam}_2(\mathcal{X}) = \sqrt{2\ell}$, setting $\rho := \max(N/D, 1)$ ensures $L_2^-, L_2^+ < \rho/2$, so $C_2^{\mathrm{poly}}(\rho) := \sqrt{2\ell}\max(\rho + L_2^-, |L_2^+ - \rho|) \le \frac{3\sqrt{2\ell}}{2}\rho$, $\rho - L_2^-/2 \ge \frac{3}{4}\rho$, and
+Hence the degree-weighted block regularizer $\frac{1}{2}\sum_{a \in V}\frac{d_a}{D}(\|d_a\|_1^2 + \|d_a\|_2^2)$ achieves descent $\Phi_{\mathrm{poly}}(p^{(k)}) - \Phi_{\mathrm{poly}}(p_{\mathrm{qp}}^{(k+1)}) \ge \frac{1}{4}\sum_{a \in V}\frac{d_a}{D}\|d_a\|_1^2 - \delta_{\mathrm{in}}^{(k)}$, while KKT optimality of the corresponding exact convex QP (with block multipliers $\|\lambda_a\|_\infty \le \frac{d_a}{D}\|d_a\|_1$ and $\|d_a\|_\infty \le \frac{1}{2}\|d_a\|_1$) yields
 \[
-  C_{\mathrm{outer}}^{\mathrm{poly}} := \frac{C_2^{\mathrm{poly}}(\rho)^2}{\rho - L_2^-/2}
-  \;\le\; 6\ell\rho \;=\; 6\max\!\left(\frac{\ell}{D}N,\, \ell\right) \;\le\; 6N
+  \varepsilon_{\mathrm{kkt}}\bigl(p_{\mathrm{qp}}^{(k+1)},\, \mu^{(k)}\bigr)
+  \;\le\; 4\sum_{a \in V}\frac{d_a}{D}\|d_a\|_1
+  \;\le\; 4\sqrt{\sum_{a \in V}\frac{d_a}{D}\|d_a\|_1^2}
 \]
-(using $D \ge \ell$ and $\ell \le N$). Since $\Delta_{\Phi_{\mathrm{poly}}} < 1.41018$ and $\Phi_{\mathrm{poly}}$ is $1$-Lipschitz in $\|\cdot\|_1$ on $\mathcal{X}$, the cutting-plane inner solver on the $(N - \ell + 1)$-dimensional epigraph domain $\mathcal{X} \times [-1, 2]$ and per-player $N_{\mathrm{grid}}^{-1}$ rounding complete the proof identically to Theorem~\ref{thm:polytime}.
+by Cauchy--Schwarz. Since $\Delta_{\Phi_{\mathrm{poly}}} < \frac{3}{2}$ and $\Phi_{\mathrm{poly}}$ is $1$-Lipschitz in $\|\cdot\|_1$ on $\mathcal{X}$, the cutting-plane inner solver (Appendix~\ref{app:cutting_plane}) on $\mathcal{X} \times [-1, 2]$ and per-player $N_{\mathrm{grid}}^{-1}$ rounding complete the proof identically to Theorem~\ref{thm:polytime}.
 \end{proof}
 
 \subsection{Unilateral Best-Response Mixing Repair and Max-Regret Corollaries}

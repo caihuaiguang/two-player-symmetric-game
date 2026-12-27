@@ -1,0 +1,6 @@
+name = "SymmetricNash"
+version = "0.1.0"
+defaultTargets = ["SymmetricNash"]
+
+[[lean_lib]]
+name = "SymmetricNash"

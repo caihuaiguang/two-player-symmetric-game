@@ -13,12 +13,6 @@ For any mixed strategy $p \in \Delta_n$, associate each pure action $i \in [n]$ 
 \]
 The first coordinate $(Ap)_i$ is the payoff earned by deviating to $i$ against $p$, while the second coordinate $(A^\top p)_i$ is the payoff conceded to the opponent playing $p$. The current symmetric profile $(p, p)$ sits on the diagonal at $z(p) := (p^\top A p, p^\top A p) \in \conv\{z_1(p), \dots, z_n(p)\}$, and $\Reg(p)$ is simply the horizontal distance from $z(p)$ to the rightmost point of this payoff hull (Figure~\ref{fig:pareto}(a)).
 
-\begin{figure}[t]
-\centering
-\input{figures/fig1_pareto_hull.tex}
-\caption{\textbf{Geometry of the Pareto support function.} (a)~Mapping each pure action $i$ to $z_i(p) = ((Ap)_i, (A^\top p)_i)$ embeds the game at $p$ into $[0,1]^2$. Sweeping the outward normal $(1-t, -t)$ from $t = 0$ to $t = 1$ traces the southeastern Pareto frontier from the best response ($i_0$) to the minimum-concession action ($i_2$). (b)~Equivalently, $M_t(p) = \max_i \ell_i(t; p)$ is the convex piecewise-linear upper envelope of $n$ affine lines $\ell_i(t; p) = (1-t)(Ap)_i - t(A^\top p)_i$ with breakpoints $\tau_1, \tau_2$.}\label{fig:pareto}
-\end{figure}
-
 To capture not only the best-response payoff at $t = 0$, but also actions that simultaneously earn high self-payoff and concede little to the opponent, introduce the rotated payoff matrix
 \[
   R_t \;:=\; (1 - t) A - t A^\top \qquad (t \ge 0).
@@ -38,6 +32,12 @@ As $t$ sweeps from $0$ to $1$, $M_t(p)$ interpolates smoothly between three game
   \item at $t = 1$, $M_1(p) = -\min_i (A^\top p)_i \le 0$ is nonpositive because $A \ge 0$.
 \end{itemize}
 For fixed $p \in \Delta_n$, the function $t \mapsto M_t(p)$ is convex and piecewise linear with at most $n$ affine pieces (Figure~\ref{fig:pareto}(b)), while for fixed $t \ge 0$, $p \mapsto M_t(p)$ is convex and positively $1$-homogeneous.
+
+\begin{figure}[htbp]
+\centering
+\input{figures/fig1_pareto_hull.tex}
+\caption{\textbf{Geometry of the Pareto support function.} (a)~Mapping each pure action $i$ to $z_i(p) = ((Ap)_i, (A^\top p)_i)$ embeds the game at $p$ into $[0,1]^2$. Sweeping the outward normal $(1-t, -t)$ from $t = 0$ to $t = 1$ traces the southeastern Pareto frontier from the best response ($i_0$) to the minimum-concession action ($i_2$). (b)~Equivalently, $M_t(p) = \max_i \ell_i(t; p)$ is the convex piecewise-linear upper envelope of $n$ affine lines $\ell_i(t; p) = (1-t)(Ap)_i - t(A^\top p)_i$ with breakpoints $\tau_1, \tau_2$.}\label{fig:pareto}
+\end{figure}
 
 \subsection{Survival-Weighted DC Potential and Clarke Stationarity}
 

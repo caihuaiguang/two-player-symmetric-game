@@ -10,14 +10,14 @@ We resolve all three issues below while keeping all algorithmic constants local 
 
 \subsection{Exact Rational $C^1$ Profile and Upper-Envelope Oracle}\label{sec:oracle}
 
-We replace~\eqref{eq:three_piece} with an exact rational $C^1$ piecewise-quadratic profile on $64$ rational knots $0 = \hat t_0 < \hat t_1 < \cdots < \hat t_{64} = 1$ (denominator $10^6$). Interpolating exact positive rational nodal values $w(\hat t_a) > 0$ gives a continuous piecewise-linear density $w : [0, 1] \to \Q_{>0}$ and the $C^1$ piecewise-quadratic survival profile $P(t) := P(1) + \int_t^1 w(r)\dd r$. We pair $P$ with $24$ continuous piecewise-linear probability densities $\lambda_1, \dots, \lambda_{24} : [0, 1] \to \R_{\ge 0}$ on the same knots and exact rational weights $y_1, \dots, y_{24} \ge 0$ (Appendix~\ref{app:cert}). Exact zero-float biquadratic Bernstein subdivision (depth $5$ across all $64 \times 64$ knot cells) certifies:
+We replace~\eqref{eq:three_piece} with an exact rational $C^1$ piecewise-quadratic profile on $64$ rational knots $0 = \hat t_0 < \hat t_1 < \cdots < \hat t_{64} = 1$ (denominator $10^6$). Interpolating exact positive rational nodal values $w(\hat t_a) > 0$ gives a continuous piecewise-linear density $w : [0, 1] \to \Q_{>0}$ and the $C^1$ piecewise-quadratic survival profile $P(t) := P(1) + \int_t^1 w(r)\dd r$. We pair $P$ with $24$ continuous piecewise-linear probability densities $\lambda_1, \dots, \lambda_{24} : [0, 1] \to \R_{\ge 0}$ on the same knots and exact rational weights $y_1, \dots, y_{24} \ge 0$ (exact rational fractions are recorded in Appendix~\ref{app:cert} and \texttt{verify/rational\_profile\_cert.json}). Zero-float biquadratic Bernstein subdivision (depth $5$ across all $64 \times 64$ knot cells) certifies:
 \begin{gather}
   P(0) = 1, \qquad \int_0^1 P(t)\dd t = \frac{1}{2}, \qquad
-  P(1) = \frac{1647353357490603301}{18338575000000000000} \approx 0.08982995, \nonumber\\
-  w_{\min} := \min_{t \in [0,1]} w(t) = \frac{31195481}{100000000}, \qquad
-  Y_{\mathrm{rat}} := \sum_{m=1}^{24} y_m = \frac{3997621}{25000000} = 0.15990484, \label{eq:cert_params}\\
-  W_{\mathrm{rat}}(s, t) := \sum_{m=1}^{24} y_m \lambda_m(s)\lambda_m(t), \quad
-  \iint_{[0,1]^2} \bigl(K_P(s, t) - W_{\mathrm{rat}}(s, t)\bigr)_+ \dd s \dd t \le I_{\mathrm{ub}} \le 0.072044143500, \nonumber\\
+  P(1) \approx 0.08983, \qquad
+  w_{\min} := \min_{t \in [0,1]} w(t) = 0.31195481 > 0, \label{eq:cert_params}\\
+  Y_{\mathrm{rat}} := \sum_{m=1}^{24} y_m = 0.15990484, \qquad
+  W_{\mathrm{rat}}(s, t) := \sum_{m=1}^{24} y_m \lambda_m(s)\lambda_m(t), \nonumber\\
+  \iint_{[0,1]^2} \bigl(K_P(s, t) - W_{\mathrm{rat}}(s, t)\bigr)_+ \dd s \dd t \;\le\; I_{\mathrm{ub}} \;\le\; 0.072044143500, \nonumber\\
   c_{\mathrm{exact}} := \frac{Y_{\mathrm{rat}} + I_{\mathrm{ub}}}{1 + Y_{\mathrm{rat}}} \;\le\; 0.199972424893 \;<\; \frac{1}{5}, \label{eq:cert_bound}
 \end{gather}
 with strict margin $\frac{1}{5} - c_{\mathrm{exact}} > 2.7575\times 10^{-5}$.
@@ -102,7 +102,7 @@ where the penultimate bound is immediate if $A_j = 0$, and for $A_j > 0$ follows
 Combining Lemma~\ref{lem:holder} with the certified rational kernel~\eqref{eq:cert_params}--\eqref{eq:cert_bound} turns any approximate Clarke stationary point into a direct regret guarantee.
 
 \begin{lemma}[Approximate Stationary Closure]\label{lem:closure}
-Given $p \in \Delta_n$, upper-envelope trajectories $\{u_j\}_{j=1}^J$, and weights $\mu \in \Delta_J$, set $\bar u(t) := \sum_{j=1}^J \mu_j u_j(t)$, $\bar g := \sum_{j=1}^J \mu_j g_j$, $\bar q_P := \sum_{j=1}^J \mu_j q_{P, j} \in \Delta_n$, and $\bar q_m := \sum_{j=1}^J \mu_j q_{m, j} \in \Delta_n$ ($m \in \{1, \dots, 24\}$). With the KKT residual $\varepsilon_{\mathrm{kkt}}(p, \mu) := \max_{q \in \Delta_n} \langle \bar g - S p,\, p - q \rangle \ge 0$, we have
+Given $p \in \Delta_n$, upper-envelope trajectories $\{u_j\}_{j=1}^J$, and weights $\mu \in \Delta_J$, set $\bar u(t) := \sum_{j=1}^J \mu_j u_j(t)$, $\bar g := \sum_{j=1}^J \mu_j g_j$, $\bar q_P := \sum_{j=1}^J \mu_j q_{P, j} \in \Delta_n$, and $\bar q_m := \sum_{j=1}^J \mu_j q_{m, j} \in \Delta_n$ ($m \in \{1, \dots, 24\}$). With the KKT residual $\varepsilon_{\mathrm{kkt}}(p, \mu) := \max_{q \in \Delta_n} \langle \bar g - S p,\, p - q \rangle = \langle \bar g - S p, p \rangle - \min_{i \in [n]} (\bar g - S p)_i \ge 0$, we have
 \begin{equation}\label{eq:poly_reg_cert}
   \min\!\Bigl(\Reg(p),\; \min_{m=1,\dots,24} \Reg(\bar q_m)\Bigr)
   \;\le\; c_{\mathrm{exact}} + \frac{\varepsilon_{\mathrm{kkt}}(p, \mu) + 2\sqrt{n/w_{\min}}\,\sqrt{r_w(\mu; p)}}{1 + Y_{\mathrm{rat}}}.
@@ -124,67 +124,70 @@ By Lemma~\ref{lem:holder}(1,3), the first term is at most $2\sqrt{n/w_{\min}}\,\
 Adding the two inequalities and dividing by $1 + Y_{\mathrm{rat}}$ yields~\eqref{eq:poly_reg_cert}.
 \end{proof}
 
-\subsection{Inexact Euclidean Proximal DC Method and Cutting-Plane Inner Solver}\label{sec:prox}
+\subsection{Hybrid $\ell_1^2 + \ell_2^2$ Proximal DC Method and Cutting-Plane Inner Solver}\label{sec:prox}
 
-To produce $(p, \mu)$ with both $\varepsilon_{\mathrm{kkt}}(p, \mu)$ and $r_w(\mu; p)$ arbitrarily small, we minimize $\Phi_P(p) = f_P(p) - \frac{1}{2}p^\top S p$ via an inexact Euclidean proximal DC method. Let $\Pi := I_n - \frac{1}{n}\one\one^\top$ project orthogonally onto the tangent space $\{d \in \R^n : \one^\top d = 0\}$ of $\Delta_n$, and define the projected curvature bounds $L_2^- := \max(0, -\lambda_{\min}(\Pi S \Pi))$ and $L_2^+ := \max(0, \lambda_{\max}(\Pi S \Pi))$. Because $S - \frac{1}{2}\one\one^\top \in [-\frac{1}{2}, \frac{1}{2}]^{n\times n}$ and $\Pi\one = 0$,
-\begin{equation}\label{eq:L2_bound}
-  0 \;\le\; L_2^-,\, L_2^+ \;\le\; \|\Pi S \Pi\|_2
-  \;=\; \bigl\|\Pi\bigl(S - \tfrac{1}{2}\one\one^\top\bigr)\Pi\bigr\|_2
-  \;\le\; \bigl\|S - \tfrac{1}{2}\one\one^\top\bigr\|_F \;\le\; \frac{n}{2}.
+To produce $(p, \mu)$ with both $\varepsilon_{\mathrm{kkt}}(p, \mu)$ and $r_w(\mu; p)$ arbitrarily small, we minimize $\Phi_P(p) = f_P(p) - \frac{1}{2}p^\top S p$ via an inexact proximal DC method tailored to the $\ell_1$ geometry of the simplex. Whereas the Euclidean curvature of $\frac{1}{2}p^\top S p$ on $\Delta_n$ grows linearly with $n$, its $\ell_1$ curvature is dimension-free: because $S - \frac{1}{2}\one\one^\top \in [-\frac{1}{2}, \frac{1}{2}]^{n\times n}$, every tangent displacement $d \in \R^n$ with $\one^\top d = 0$ satisfies
+\begin{equation}\label{eq:L1_curv}
+  \bigl\|\bigl(S - \tfrac{1}{2}\one\one^\top\bigr) d\bigr\|_\infty \;\le\; \frac{1}{2}\|d\|_1,
+  \qquad\text{and hence}\qquad
+  \left|\frac{1}{2} d^\top S d\right| \;=\; \left|\frac{1}{2} d^\top\bigl(S - \tfrac{1}{2}\one\one^\top\bigr) d\right| \;\le\; \frac{1}{4}\|d\|_1^2.
 \end{equation}
-Moreover, since $\ell_i(t; p) \in [-t, 1-t]$, integrating against $w(t) = -P'(t)$ by parts gives $f_P(p) \in [P(1) - \frac{1}{2}, \frac{1}{2}]$ and $\|g\|_\infty \le \frac{1}{2}$ for every $g \in \partial f_P(p)$. Hence the total potential drop obeys $\Delta_\Phi := \Phi_P(p^{(0)}) - \min_{p\in\Delta_n}\Phi_P(p) \le \frac{3}{2} - P(1) < 1.41018$.
+Moreover, since $\ell_i(t; p) \in [-t, 1-t]$, integrating against $w(t) = -P'(t)$ by parts gives $f_P(p) \in [P(1) - \frac{1}{2}, \frac{1}{2}]$ and $\|g\|_\infty \le \frac{1}{2}$ for every $g \in \partial f_P(p)$. Hence the total potential drop obeys $\Delta_\Phi := \Phi_P(p^{(0)}) - \min_{p\in\Delta_n}\Phi_P(p) \le \frac{3}{2} - P(1) < \frac{3}{2}$.
 
-At outer iteration $k \ge 0$ with iterate $p^{(k)} \in \Delta_n$, set $v_k := S p^{(k)}$, pick $\rho > L_2^-/2$, and consider the $\rho$-strongly convex proximal subproblem
+At outer iteration $k \ge 0$ with iterate $p^{(k)} \in \Delta_n$ and $v_k := S p^{(k)}$, we pair the $\ell_1^2$ regularizer (for dimension-free outer steps) with a unit $\ell_2^2$ regularizer (for $1$-strong convexity of the inner model) and consider the proximal subproblem
 \[
-  \min_{q \in \Delta_n}\; \psi_k(q) \;:=\; f_P(q) - \langle v_k, q \rangle + \frac{\rho}{2}\|q - p^{(k)}\|_2^2.
+  \min_{q \in \Delta_n}\; \psi_k(q) \;:=\; f_P(q) - \langle v_k, q \rangle + \frac{1}{2}\|q - p^{(k)}\|_1^2 + \frac{1}{2}\|q - p^{(k)}\|_2^2.
 \]
-Given oracle cuts $\{g_j\}_{j=1}^J$ defining the lower model $\hat f_J(q) := \max_{j \in [J]} \langle g_j, q \rangle \le f_P(q)$ and $\hat\psi_{k, J}(q) := \hat f_J(q) - \langle v_k, q \rangle + \frac{\rho}{2}\|q - p^{(k)}\|_2^2$, solve the exact \textbf{convex quadratic program} (with positive semidefinite Hessian on $(q, \eta)$)
+Given oracle cuts $\{g_j\}_{j=1}^J$ defining the lower model $\hat f_J(q) := \max_{j \in [J]} \langle g_j, q \rangle \le f_P(q)$ and $\hat\psi_{k, J}(q) := \hat f_J(q) - \langle v_k, q \rangle + \frac{1}{2}\|q - p^{(k)}\|_1^2 + \frac{1}{2}\|q - p^{(k)}\|_2^2$, introducing auxiliary variables $u^+, u^- \in \R_{\ge 0}^n$ and $t \in \R$ turns $\min_{q \in \Delta_n}\hat\psi_{k, J}(q)$ into an exact \textbf{convex quadratic program} (diagonal positive semidefinite Hessian on $(q, \eta, u^+, u^-, t)$):
 \begin{equation}\label{eq:qp}
-  \bigl(p_{\mathrm{qp}}^{(k+1)},\, \eta^*\bigr) \;:=\; \arg\min_{q \in \Delta_n,\, \eta \in \R}
-  \Bigl\{\eta - \langle v_k, q \rangle + \frac{\rho}{2}\|q - p^{(k)}\|_2^2 \;\Big|\; \langle g_j, q \rangle \le \eta \;\; \forall j \in [J]\Bigr\}
+  \begin{aligned}
+    \bigl(p_{\mathrm{qp}}^{(k+1)},\, \eta^*,\, u^+,\, u^-,\, t^*\bigr)
+    &\;:=\; \arg\min_{\substack{q \in \Delta_n,\, \eta, t \in \R \\ u^+, u^- \in \R_{\ge 0}^n}}
+    \Bigl\{\eta - \langle v_k, q \rangle + \frac{1}{2} t^2 + \frac{1}{2}\|q - p^{(k)}\|_2^2\Bigr\} \\
+    &\quad\text{s.t.}\;\; \langle g_j, q \rangle \le \eta \;\;(\forall j \in [J]), \;\;
+    q - p^{(k)} = u^+ - u^-, \;\;
+    \one^\top(u^+ + u^-) \le t,
+  \end{aligned}
 \end{equation}
-together with optimal dual weights $\mu^{(k)} \in \Delta_J$ ($\bar g^{(k)} := \sum_{j=1}^J \mu_j^{(k)} g_j$) and inner model gap $\delta_{\mathrm{in}}^{(k)} := f_P(p_{\mathrm{qp}}^{(k+1)}) - \eta^* \ge 0$.
+together with optimal dual weights $\mu^{(k)} \in \Delta_J$ on the epigraph cuts ($\bar g^{(k)} := \sum_{j=1}^J \mu_j^{(k)} g_j$) and inner model gap $\delta_{\mathrm{in}}^{(k)} := f_P(p_{\mathrm{qp}}^{(k+1)}) - \eta^* \ge 0$.
 
 \begin{lemma}[Inner-to-Outer Coupling and Cutting-Plane Complexity]\label{lem:prox_inner}
-Set $C_2(\rho) := \sqrt{2}\max(\rho + L_2^-, |L_2^+ - \rho|)$, $G_k := 2\sqrt{n} + \sqrt{2}\rho$, and $B_k := 3 + \rho$.
+For the hybrid $\ell_1^2 + \ell_2^2$ proximal subproblem~\eqref{eq:qp}:
 \begin{enumerate}
   \item At every outer iteration $k$, the exact solution $(p_{\mathrm{qp}}^{(k+1)}, \eta^*, \mu^{(k)})$ of the convex QP~\eqref{eq:qp} satisfies
   \begin{align}
     r_w\bigl(\mu^{(k)};\, p_{\mathrm{qp}}^{(k+1)}\bigr) &= \delta_{\mathrm{in}}^{(k)}, \label{eq:coup_rw}\\
-    \varepsilon_{\mathrm{kkt}}\bigl(p_{\mathrm{qp}}^{(k+1)},\, \mu^{(k)}\bigr) &\le C_2(\rho)\,\|p_{\mathrm{qp}}^{(k+1)} - p^{(k)}\|_2, \label{eq:coup_kkt}\\
-    \Phi_P(p^{(k)}) - \Phi_P\bigl(p_{\mathrm{qp}}^{(k+1)}\bigr) &\ge \Bigl(\rho - \frac{L_2^-}{2}\Bigr)\|p_{\mathrm{qp}}^{(k+1)} - p^{(k)}\|_2^2 - \delta_{\mathrm{in}}^{(k)}. \label{eq:coup_desc}
+    \varepsilon_{\mathrm{kkt}}\bigl(p_{\mathrm{qp}}^{(k+1)},\, \mu^{(k)}\bigr) &\le 4\,\|p_{\mathrm{qp}}^{(k+1)} - p^{(k)}\|_1, \label{eq:coup_kkt}\\
+    \Phi_P(p^{(k)}) - \Phi_P\bigl(p_{\mathrm{qp}}^{(k+1)}\bigr) &\ge \frac{1}{4}\,\|p_{\mathrm{qp}}^{(k+1)} - p^{(k)}\|_1^2 - \delta_{\mathrm{in}}^{(k)}. \label{eq:coup_desc}
   \end{align}
-  \item For any target $\delta_{\mathrm{sub}} > 0$, running a volumetric cutting-plane method~\cite{vaidya1996new,lee2015faster} (in real-RAM arithmetic) or the Gr\"otschel--Lov\'asz--Schrijver (GLS) ellipsoid method~\cite{grotschel1988geometric} (in the strict Turing bit model) on the $n$-dimensional epigraph domain $\Delta_n \times [-1, 2]$ with tolerance
+  \item For any target $\delta_{\mathrm{sub}} \in (0, 1)$, running a volumetric cutting-plane method~\cite{vaidya1996new,lee2015faster} (in real-RAM arithmetic) or the Gr\"otschel--Lov\'asz--Schrijver (GLS) ellipsoid method~\cite{grotschel1988geometric} (in the strict Turing bit model) on the $n$-dimensional epigraph domain $\Delta_n \times [-1, 2]$, followed by one exact solve of~\eqref{eq:qp}, certifies $\delta_{\mathrm{in}}^{(k)} \le \delta_{\mathrm{sub}}$ using at most
   \[
-    \tilde\delta \;:=\; \min\!\left(\frac{\delta_{\mathrm{sub}}}{6},\; \frac{\rho\,\delta_{\mathrm{sub}}^2}{24 G_k^2},\; \frac{2}{3},\; B_k\right),
-  \]
-  followed by one exact solve of~\eqref{eq:qp}, certifies $\delta_{\mathrm{in}}^{(k)} \le \delta_{\mathrm{sub}}$ using at most
-  \[
-    O\!\left(n\log\frac{n^2(\rho + 1)G_k^2}{\min(1, \rho)\,\delta_{\mathrm{sub}}^2}\right) \text{ (volumetric)}
+    O\!\left(n\log\frac{2n}{\delta_{\mathrm{sub}}}\right) \text{ (volumetric)}
     \qquad\text{or}\qquad
-    O\!\left(n^2\log\frac{n^2(\rho + 1)G_k^2}{\min(1, \rho)\,\delta_{\mathrm{sub}}^2}\right) \text{ (GLS ellipsoid)}
+    O\!\left(n^2\log\frac{2n}{\delta_{\mathrm{sub}}}\right) \text{ (GLS ellipsoid)}
   \]
   calls to the exact one-dimensional upper-envelope oracle.
 \end{enumerate}
 \end{lemma}
 
 \begin{proof}
-(1) Dual feasibility and complementary slackness of~\eqref{eq:qp} yield $\mu^{(k)} \in \Delta_J$ and $\langle \bar g^{(k)}, p_{\mathrm{qp}}^{(k+1)}\rangle = \eta^*$, giving~\eqref{eq:coup_rw}. First-order optimality of~\eqref{eq:qp} gives $\langle \bar g^{(k)} - v_k + \rho(p_{\mathrm{qp}}^{(k+1)} - p^{(k)}),\, q - p_{\mathrm{qp}}^{(k+1)}\rangle \ge 0$ for all $q \in \Delta_n$; substituting $v_k - S p_{\mathrm{qp}}^{(k+1)} = S(p^{(k)} - p_{\mathrm{qp}}^{(k+1)})$ and $\|p_{\mathrm{qp}}^{(k+1)} - q\|_2 \le \sqrt{2}$ gives~\eqref{eq:coup_kkt}. By $\rho$-strong convexity of $\hat\psi_{k, J}$, $\hat\psi_{k, J}(p_{\mathrm{qp}}^{(k+1)}) + \frac{\rho}{2}\|p_{\mathrm{qp}}^{(k+1)} - p^{(k)}\|_2^2 \le \hat\psi_{k, J}(p^{(k)}) \le \psi_k(p^{(k)})$; adding $\delta_{\mathrm{in}}^{(k)}$ and using $\frac{1}{2}(p_{\mathrm{qp}}^{(k+1)} - p^{(k)})^\top S (p_{\mathrm{qp}}^{(k+1)} - p^{(k)}) \ge -\frac{L_2^-}{2}\|p_{\mathrm{qp}}^{(k+1)} - p^{(k)}\|_2^2$ yields~\eqref{eq:coup_desc}.
+(1) Write $d := p_{\mathrm{qp}}^{(k+1)} - p^{(k)}$ (so $\one^\top d = 0$ and $\|d\|_\infty \le \frac{1}{2}\|d\|_1$). At optimality of~\eqref{eq:qp}, $t^* = \|d\|_1$ and $\eta^* = \hat f_J(p_{\mathrm{qp}}^{(k+1)})$. Let $\mu^{(k)} \in \R_{\ge 0}^J$, $\lambda \in \R^n$, and $\gamma \ge 0$ be the optimal dual multipliers for the three constraint blocks of~\eqref{eq:qp}. KKT stationarity in $\eta$, $t$, and $(u^+, u^-)$ yields $\mu^{(k)} \in \Delta_J$ (with $\langle \bar g^{(k)}, p_{\mathrm{qp}}^{(k+1)}\rangle = \eta^*$, proving~\eqref{eq:coup_rw}), $\gamma = t^* = \|d\|_1$, and $|\lambda_i| \le \gamma = \|d\|_1$ for every $i \in [n]$; stationarity in $q \in \Delta_n$ yields $\langle \bar g^{(k)} - v_k + d + \lambda,\, q - p_{\mathrm{qp}}^{(k+1)}\rangle \ge 0$ for all $q \in \Delta_n$. Substituting $v_k - S p_{\mathrm{qp}}^{(k+1)} = -S d$, subtracting $\frac{1}{2}\one\one^\top d = 0$, and applying~\eqref{eq:L1_curv} together with $\|q - p_{\mathrm{qp}}^{(k+1)}\|_1 \le 2$ gives
+\begin{align*}
+  \bigl\langle \bar g^{(k)} - S p_{\mathrm{qp}}^{(k+1)},\, p_{\mathrm{qp}}^{(k+1)} - q \bigr\rangle
+  &\;\le\; \bigl(\|\lambda\|_\infty + \|d\|_\infty + \bigl\|\bigl(S - \tfrac{1}{2}\one\one^\top\bigr)d\bigr\|_\infty\bigr)\,\|q - p_{\mathrm{qp}}^{(k+1)}\|_1 \\*
+  &\;\le\; \bigl(1 + \tfrac{1}{2} + \tfrac{1}{2}\bigr)\|d\|_1 \cdot 2
+  \;=\; 4\|d\|_1,
+\end{align*}
+proving~\eqref{eq:coup_kkt}. Finally, $\hat\psi_{k, J}(p_{\mathrm{qp}}^{(k+1)}) \le \hat\psi_{k, J}(p^{(k)}) \le \psi_k(p^{(k)})$ gives $f_P(p^{(k)}) - f_P(p_{\mathrm{qp}}^{(k+1)}) + \langle v_k, d\rangle \ge \frac{1}{2}\|d\|_1^2 + \frac{1}{2}\|d\|_2^2 - \delta_{\mathrm{in}}^{(k)}$; adding $\frac{1}{2} d^\top S d \ge -\frac{1}{4}\|d\|_1^2$ from~\eqref{eq:L1_curv} yields~\eqref{eq:coup_desc}.
 
-(2) Initialize with $g_0 \in \partial f_P(p^{(k)})$ and $U_0 := \psi_k(p^{(k)})$, and set $F_{\mathrm{quad}}(q, \eta) := \eta - \langle v_k, q\rangle + \frac{\rho}{2}\|q - p^{(k)}\|_2^2$. At query $(q_t, \eta_t) \in \Delta_n \times [-1, 2]$: if $f_P(q_t) > \eta_t$, return the epigraph cut $\langle g_t, q\rangle \le \eta$; otherwise update $U \leftarrow \min(U, \psi_k(q_t))$ and separate the convex level set $\{F_{\mathrm{quad}}(q, \eta) \le U - \tilde\delta\}$ by its tangent hyperplane. Suppose for contradiction that $L_J := \hat\psi_{k, J}(p_{\mathrm{qp}}^{(k+1)}) < U_J - 3\tilde\delta$ at termination. Set $\theta := \frac{\tilde\delta}{2 B_k} \le \frac{1}{2}$, $\bar q := (1 - \theta)p_{\mathrm{qp}}^{(k+1)} + \theta\frac{\one}{n}$, $\bar\eta := (1 - \theta)\eta^* + \theta + \tilde\delta$, and $r := \frac{\tilde\delta}{2n B_k + 2(1 + G_k)}$. Because $\eta^* \in [-\frac{1}{2}, \frac{1}{2}]$, $\|g_j\|_\infty \le \frac{1}{2}$, and $F_{\mathrm{quad}}(\frac{\one}{n}, 1) - L_J \le (1 + \rho) - (-2) = B_k$, every point $(q, \eta)$ in the $n$-dimensional Euclidean ball of radius $r$ around $(\bar q, \bar\eta)$ inside $\{\one^\top q = 1\}$ satisfies:
-\begin{itemize}
-  \item $q_i \ge \theta/n - r > 0$ (hence $q \in \Delta_n$) and $\eta \in [-1 + \tilde\delta - r,\, 1 + \tilde\delta + r] \subset [-1, 2]$ (as $\tilde\delta \le 2/3$);
-  \item $\langle g_j, q\rangle - \eta \le -\tilde\delta + (\sqrt{n} + 1)r < 0$ for all $j \in [J]$;
-  \item $F_{\mathrm{quad}}(q, \eta) \le L_J + \frac{3}{2}\tilde\delta + (1 + G_k)r < U_J - \tilde\delta \le U_t - \tilde\delta$ for every prior threshold $U_t$.
-\end{itemize}
-Thus the entire radius-$r$ ball satisfies every accumulated cut, contradicting volume termination after $O(n\log(n/r))$ volumetric steps or $O(n^2\log(n/r))$ ellipsoid steps. Consequently $U_J - L_J \le 3\tilde\delta$, so by $\rho$-strong convexity of $\hat\psi_{k, J}$, $\|q_{\mathrm{best}} - p_{\mathrm{qp}}^{(k+1)}\|_2 \le \sqrt{6\tilde\delta/\rho}$, and $G_k$-Lipschitzness of $\psi_k$ gives $\delta_{\mathrm{in}}^{(k)} \le G_k\sqrt{6\tilde\delta/\rho} + 3\tilde\delta \le \delta_{\mathrm{sub}}$.
+(2) The feasible-ball argument verifying volume termination of the epigraph cutting-plane oracle (in both the single-simplex and polymatrix settings) is deferred to Appendix~\ref{app:cutting_plane}.
 \end{proof}
 
 \begin{algorithm}[t]
 \caption{Deterministic Polynomial-Time $< 1/5$ Symmetric Equilibrium Solver}\label{alg:prox_dc}
 \begin{algorithmic}[1]
 \Require Rational matrix $A \in ([0,1]\cap\Q)^{n\times n}$, target slack $\delta \in (0, 1)\cap\Q$, certified rational profile $(P, w, \{\lambda_m, y_m\}_{m=1}^{24})$ from~\eqref{eq:cert_params}--\eqref{eq:cert_bound}.
-\State Set $\varepsilon_{\mathrm{kkt}} \gets 0.9(1 + Y_{\mathrm{rat}})\delta$, $\varepsilon_{\mathrm{tel}} \gets 0.1(1 + Y_{\mathrm{rat}})\delta$, $\rho \gets n$, $\delta_{\mathrm{in}} \gets \min\!\bigl(\frac{w_{\min}\varepsilon_{\mathrm{tel}}^2}{4n},\; \frac{\varepsilon_{\mathrm{kkt}}^2}{12n}\bigr)$, $N_{\mathrm{grid}} \gets \lceil 6n/\delta_{\mathrm{in}}\rceil$, $T \gets \lceil 17n/\varepsilon_{\mathrm{kkt}}^2\rceil$.
+\State Set $\varepsilon_{\mathrm{kkt}} \gets 0.9(1 + Y_{\mathrm{rat}})\delta$, $\varepsilon_{\mathrm{tel}} \gets 0.1(1 + Y_{\mathrm{rat}})\delta$, $\delta_{\mathrm{in}} \gets \min\!\bigl(\frac{w_{\min}\varepsilon_{\mathrm{tel}}^2}{4n},\; \frac{\varepsilon_{\mathrm{kkt}}^2}{128}\bigr)$, $N_{\mathrm{grid}} \gets \lceil 6n/\delta_{\mathrm{in}}\rceil$, $T \gets \lceil 192/\varepsilon_{\mathrm{kkt}}^2\rceil$.
 \State Initialize $p^{(0)} \gets \frac{1}{n}\one \in \Delta_n$, $p_{\mathrm{best}} \gets p^{(0)}$.
 \For{$k = 0, 1, \dots, T - 1$}
   \State Run the cutting-plane solver (Lemma~\ref{lem:prox_inner}(2)) with the exact 1D upper-envelope oracle to gap $\delta_{\mathrm{sub}} = \frac{1}{2}\delta_{\mathrm{in}}$.
@@ -206,35 +209,25 @@ Let $A \in ([0,1]\cap\Q)^{n\times n}$ have binary encoding length $L_A$, and let
   \[
     \Reg(p_{\mathrm{best}}) \;\le\; c_{\mathrm{exact}} + \delta \;\le\; 0.199972424893 + \delta
   \]
-  within at most $T \le \lceil 17 n / \varepsilon_{\mathrm{kkt}}^2 \rceil$ outer iterations (strictly below $1/5$ for any $\delta < 2.7575\times 10^{-5}$);
-  \item in the real-RAM volumetric cutting-plane model~\cite{vaidya1996new,lee2015faster}, makes at most $O\bigl(\frac{n^2}{\delta^2}\log\frac{n}{\delta}\bigr)$ calls to the $O(n^2 + n\log n)$ exact upper-envelope oracle (independent of $L_A$);
-  \item in the strict Turing-machine bit model (using the GLS ellipsoid method~\cite{grotschel1988geometric} and exact convex QP solving~\cite{kozlov1980polynomial}), makes at most $O\bigl(\frac{n^3}{\delta^2}\log\frac{n}{\delta}\bigr)$ oracle calls and runs in deterministic time $\mathrm{poly}(n, 1/\delta, L_A)$---hence deterministic $\mathrm{poly}(n, L_A)$ time for any fixed strict $< 1/5$ guarantee.
+  within at most $T \le \lceil 192 / \varepsilon_{\mathrm{kkt}}^2 \rceil = O(1/\delta^2)$ outer iterations, independent of $n$ (strictly below $1/5$ for any $\delta < 2.7575\times 10^{-5}$);
+  \item in the real-RAM volumetric cutting-plane model~\cite{vaidya1996new,lee2015faster}, makes at most $O\bigl(\frac{n}{\delta^2}\log\frac{n}{\delta}\bigr)$ calls to the $O(n^2 + n\log n)$ exact upper-envelope oracle (independent of $L_A$);
+  \item in the strict Turing-machine bit model (using the GLS ellipsoid method~\cite{grotschel1988geometric} and exact convex QP solving~\cite{kozlov1980polynomial}), makes at most $O\bigl(\frac{n^2}{\delta^2}\log\frac{n}{\delta}\bigr)$ oracle calls and runs in deterministic time $\mathrm{poly}(n, 1/\delta, L_A)$---hence deterministic $\mathrm{poly}(n, L_A)$ time for any fixed strict $< 1/5$ guarantee.
 \end{enumerate}
 \end{theorem}
 
 \begin{proof}
-By~\eqref{eq:L2_bound}, $L_2^-, L_2^+ \le n/2$. Setting the exact integer proximal parameter $\rho = n$ yields $C_2(n) \le \frac{3\sqrt{2}}{2} n$ and $n - L_2^-/2 \ge \frac{3}{4} n$, so
+At iteration $k$, flooring each entry of $p_{\mathrm{qp}}^{(k+1)}$ to a multiple of $N_{\mathrm{grid}}^{-1}$ and adding the nonnegative residual $E < n / N_{\mathrm{grid}}$ to coordinate $1$ produces $p^{(k+1)} \in \Delta_n$ with $\|p^{(k+1)} - p_{\mathrm{qp}}^{(k+1)}\|_1 \le 2E < \frac{2n}{N_{\mathrm{grid}}} \le \frac{\delta_{\mathrm{in}}}{3}$. Since $\|g\|_\infty \le \frac{1}{2}$ for every $g \in \partial f_P$ and $|\frac{1}{2}p^\top S p - \frac{1}{2}q^\top S q| = |\langle S\frac{p+q}{2} - \frac{1}{2}\one,\, p - q\rangle| \le \frac{1}{2}\|p - q\|_1$, the potential $\Phi_P$ is $1$-Lipschitz in $\|\cdot\|_1$ on $\Delta_n$, giving $|\Phi_P(p^{(k+1)}) - \Phi_P(p_{\mathrm{qp}}^{(k+1)})| \le \frac{1}{3}\delta_{\mathrm{in}} < \frac{1}{2}\delta_{\mathrm{in}}$. Combining this with~\eqref{eq:coup_desc} at $\delta_{\mathrm{in}}^{(k)} \le \frac{1}{2}\delta_{\mathrm{in}}$ yields the rounded-iterate descent
 \[
-  C_{\mathrm{outer}} \;:=\; \frac{C_2(n)^2}{n - L_2^-/2} \;\le\; 6 n,
-  \qquad
-  2\, C_{\mathrm{outer}}\,\Delta_\Phi \;\le\; 12 \cdot 1.41018\, n \;<\; 17 n.
+  \Phi_P(p^{(k)}) - \Phi_P(p^{(k+1)}) \;\ge\; \frac{1}{4}\,\|p_{\mathrm{qp}}^{(k+1)} - p^{(k)}\|_1^2 - \delta_{\mathrm{in}}.
 \]
-At iteration $k$, flooring each entry of $p_{\mathrm{qp}}^{(k+1)}$ to a multiple of $N_{\mathrm{grid}}^{-1}$ and adding the nonnegative residual $E < n / N_{\mathrm{grid}}$ to coordinate $1$ produces $p^{(k+1)} \in \Delta_n$ with $\|p^{(k+1)} - p_{\mathrm{qp}}^{(k+1)}\|_1 \le 2E < \frac{2n}{N_{\mathrm{grid}}} \le \frac{\delta_{\mathrm{in}}}{3}$. Since $\|g\|_\infty \le \frac{1}{2}$ for every $g \in \partial f_P$ and $|\frac{1}{2}p^\top S p - \frac{1}{2}q^\top S q| = |\langle S\frac{p+q}{2} - \frac{1}{2}\one,\, p - q\rangle| \le \frac{1}{2}\|p - q\|_1$, the potential $\Phi_P$ is $1$-Lipschitz (a fortiori $\frac{3}{2}$-Lipschitz) in $\|\cdot\|_1$ on $\Delta_n$, giving $|\Phi_P(p^{(k+1)}) - \Phi_P(p_{\mathrm{qp}}^{(k+1)})| \le \frac{1}{2}\delta_{\mathrm{in}}$. Combining this with Lemma~\ref{lem:prox_inner}(1) at $\delta_{\mathrm{in}}^{(k)} \le \frac{1}{2}\delta_{\mathrm{in}}$ yields the rounded-iterate descent
+Telescoping over $k = 0, \dots, T - 1$ (using $\Delta_\Phi < \frac{3}{2}$ and $T \ge 192/\varepsilon_{\mathrm{kkt}}^2$, so $\Delta_\Phi/T < \varepsilon_{\mathrm{kkt}}^2/128$) guarantees an index $k^* < T$ with
 \[
-  \Phi_P(p^{(k)}) - \Phi_P(p^{(k+1)}) \;\ge\; \Bigl(\rho - \frac{L_2^-}{2}\Bigr)\|p_{\mathrm{qp}}^{(k+1)} - p^{(k)}\|_2^2 - \delta_{\mathrm{in}}.
-\]
-Telescoping over $k = 0, \dots, T - 1$ guarantees an index $k^* < T$ with
-\[
-  \Bigl(\rho - \frac{L_2^-}{2}\Bigr)\|p_{\mathrm{qp}}^{(k^*+1)} - p^{(k^*)}\|_2^2
+  \frac{1}{4}\,\|p_{\mathrm{qp}}^{(k^*+1)} - p^{(k^*)}\|_1^2
   \;\le\; \frac{\Delta_\Phi}{T} + \delta_{\mathrm{in}}
-  \;\le\; \frac{\varepsilon_{\mathrm{kkt}}^2}{12 n} + \frac{\varepsilon_{\mathrm{kkt}}^2}{12 n}
-  \;\le\; \frac{\varepsilon_{\mathrm{kkt}}^2}{C_{\mathrm{outer}}}.
+  \;\le\; \frac{\varepsilon_{\mathrm{kkt}}^2}{128} + \frac{\varepsilon_{\mathrm{kkt}}^2}{128}
+  \;=\; \frac{\varepsilon_{\mathrm{kkt}}^2}{64}.
 \]
-By~\eqref{eq:coup_kkt}, $\varepsilon_{\mathrm{kkt}}(p_{\mathrm{qp}}^{(k^*+1)}, \mu^{(k^*)}) \le \varepsilon_{\mathrm{kkt}}$. Meanwhile,~\eqref{eq:coup_rw} and $\delta_{\mathrm{in}} \le w_{\min}\varepsilon_{\mathrm{tel}}^2 / (4n)$ imply
-\[
-  2\sqrt{\frac{n}{w_{\min}}}\,\sqrt{r_w\bigl(\mu^{(k^*)};\, p_{\mathrm{qp}}^{(k^*+1)}\bigr)} \;\le\; \varepsilon_{\mathrm{tel}}.
-\]
-Lemma~\ref{lem:closure} then certifies Claim~(1), since $(\varepsilon_{\mathrm{kkt}} + \varepsilon_{\mathrm{tel}})/(1 + Y_{\mathrm{rat}}) = \delta$.
+Multiplying by $64$ and applying~\eqref{eq:coup_kkt} ($\varepsilon_{\mathrm{kkt}}^2 \le 16\|d\|_1^2 = 64\cdot\frac{1}{4}\|d\|_1^2$) yields $\varepsilon_{\mathrm{kkt}}(p_{\mathrm{qp}}^{(k^*+1)}, \mu^{(k^*)}) \le \varepsilon_{\mathrm{kkt}}$, so the algorithm terminates on or before iteration $k^*$. At termination,~\eqref{eq:coup_rw} and $\delta_{\mathrm{in}} \le w_{\min}\varepsilon_{\mathrm{tel}}^2 / (4n)$ give $2\sqrt{n/w_{\min}}\,\sqrt{r_w} \le \varepsilon_{\mathrm{tel}}$, and Lemma~\ref{lem:closure} certifies Claim~(1) because $(\varepsilon_{\mathrm{kkt}} + \varepsilon_{\mathrm{tel}})/(1 + Y_{\mathrm{rat}}) = \delta$.
 
-For Claims~(2)--(3), $\rho = n$ implies $G_k = O(n)$ and $\delta_{\mathrm{in}}^{-1} = O(n/\delta^2)$, so Lemma~\ref{lem:prox_inner}(2) requires $O(n\log(n/\delta))$ volumetric calls or $O(n^2\log(n/\delta))$ ellipsoid calls per outer iteration; multiplying by $T = O(n/\delta^2)$ gives the stated oracle counts. Across all $T$ rounds, every seed $p^{(k)}$ has fixed denominator $N_{\mathrm{grid}} = \lceil 6n/\delta_{\mathrm{in}}\rceil$ (bit-length $O(\log(n/\delta))$), preventing denominator growth across iterations, and standard GLS rational query rounding~\cite{grotschel1988geometric} bounds every query and returned cut to bit-length $\mathrm{poly}(n, \log(1/\delta), L_A)$ independent of $k$. Each convex (PSD) quadratic program~\eqref{eq:qp} has $n + 1$ variables and $J = O(n^2\log(n/\delta))$ linear constraints and is therefore solved exactly in deterministic polynomial bit-complexity by the algorithm of Kozlov, Tarasov, and Khachiyan~\cite{kozlov1980polynomial}.
+For Claims~(2)--(3), $\delta_{\mathrm{sub}} = \frac{1}{2}\delta_{\mathrm{in}} = \Omega(\delta^2/n)$, so Lemma~\ref{lem:prox_inner}(2) requires $O(n\log(n/\delta))$ volumetric calls or $O(n^2\log(n/\delta))$ ellipsoid calls per outer iteration; multiplying by $T = O(1/\delta^2)$ yields the stated oracle counts. Across all $T$ rounds, every seed $p^{(k)}$ has fixed denominator $N_{\mathrm{grid}} = \lceil 6n/\delta_{\mathrm{in}}\rceil$ (bit-length $O(\log(n/\delta))$), preventing denominator growth across iterations, and standard GLS rational query rounding~\cite{grotschel1988geometric} bounds every query and returned cut to bit-length $\mathrm{poly}(n, \log(1/\delta), L_A)$ independent of $k$. Each convex (PSD) quadratic program~\eqref{eq:qp} has $3n + 2$ variables and $J + 3n + 2 = O(n^2\log(n/\delta))$ linear constraints and is solved exactly in deterministic polynomial bit-complexity by Kozlov, Tarasov, and Khachiyan~\cite{kozlov1980polynomial}.
 \end{proof}
