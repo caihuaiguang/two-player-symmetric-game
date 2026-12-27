@@ -46,23 +46,59 @@ We break the $1/5$ barrier for symmetric approximate Nash equilibria (Table~\ref
 \]
 (for any $\delta < 2.7575\times 10^{-5}$). Moreover, the underlying analytic mechanism produces a closed-form Clarke stationary bound of $c_{\mathrm{cf}} = 0.19994562 < 1/5$ whose proof fits on two pages and uses only elementary calculus.
 
-\subsection{High-Level Proof Overview}\label{sec:overview}
+\subsection{Technical Overview and Proof Sketch}\label{sec:overview}
 
-Our analysis proceeds in four modular steps:
+Our proof replaces single-angle regret descent with a continuous survival-weighted potential whose first-order stationarity condition collapses---via integration by parts---to a two-dimensional scalar kernel problem. We outline the four core steps.
 
-\begin{enumerate}
-  \item \textbf{Survival-weighted DC potential (Section~\ref{sec:framework}).}
-  Each pure action $i \in [n]$ maps to a payoff--concession point $((Ap)_i, (A^\top p)_i) \in [0, 1]^2$. Sweeping the outward normal $(1 - t, -t)$ gives the Pareto support function $M_t(p)$, whose value at $t = 0$ is the best-response payoff $\max_i (Ap)_i$. Integrating $M_t(p)$ against a lifetime density $w(t) = -P'(t)$ and subtracting $\frac{1}{2} p^\top S p$ (with $S = \frac{1}{2}(A + A^\top)$) yields a difference-of-convex potential $\Phi_P(p)$.
+\paragraph{1.\ Survival-weighted DC potential (Section~\ref{sec:framework}).}
+Direct descent on $\Reg(p) = \max_i (Ap)_i - p^\top S p$ (with $S := \frac{1}{2}(A + A^\top)$) examines only best-response payoffs and stalls at regret $1/3$. Instead, represent each pure action $i \in [n]$ by its payoff--concession pair $((Ap)_i, (A^\top p)_i) \in [0, 1]^2$, and sweep the rotated matrix $R_t := (1 - t) A - t A^\top$ across $t \in [0, T]$ ($T \in [1, \infty]$) through the convex \emph{Pareto support function}
+\[
+  M_t(p) \;:=\; \max_{i \in [n]} (R_t p)_i \;=\; \max_{i \in [n]} \bigl[(1 - t)(Ap)_i - t(A^\top p)_i\bigr].
+\]
+At $t = 0$, $M_0(p) = \max_i (Ap)_i$ recovers the best-response payoff; at any $T \ge 1$, nonnegativity $A \ge 0$ forces $M_T(p) \le 0$. Fix any continuous, decreasing survival profile $P : [0, T] \to [0, 1]$ with lifetime density $w(t) := -P'(t) \ge 0$ and hazard rate $h(t) := w(t)/P(t)$, normalized by
+\[
+  P(0) = 1 \qquad\text{and}\qquad \int_0^T 2 P(t) \dd t = 1,
+\]
+and minimize the difference-of-convex (DC) potential
+\[
+  \Phi_P(p) \;:=\; f_P(p) - \frac{1}{2} p^\top S p, \qquad
+  f_P(p) \;:=\; \int_0^T w(t)\, M_t(p) \dd t.
+\]
+By Clarke's calculus, every local minimizer $p^* \in \Delta_n$ of $\Phi_P$ admits a measurable maximizer selection $u : [0, T] \to \Delta_n$ ($u(t)^\top R_t p^* = M_t(p^*)$ a.e.) whose subgradient $g_u := \int_0^T w(t) R_t^\top u(t)\dd t \in \partial f_P(p^*)$ satisfies Euler's identity $\langle g_u, p^* \rangle = f_P(p^*)$ and Clarke stationarity $\langle g_u - S p^*,\, q - p^* \rangle \ge 0$ for all $q \in \Delta_n$.
 
-  \item \textbf{Collapse to a $2$D scalar kernel (Theorem~\ref{thm:ibp}).}
-  At any Clarke stationary point $p^*$ of $\Phi_P$, integrating $M_t(p^*)$ by parts eliminates $p^*$ at a single survival-weighted test strategy $q_P$ and bounds $\Reg(p^*)$ by a two-dimensional integral of a scalar kernel $K_P(s, t)$ against $u(s)^\top A u(t) \in [0, 1]$. Dimension $n$ and the game matrix $A$ vanish completely; even the memoryless exponential $P(t) = e^{-2t}$ already certifies $\Reg(p^*) \le 2e^{-2} \approx 0.2707$ in three lines (Corollary~\ref{cor:exp}).
+\paragraph{2.\ Integration by parts and the scalar kernel (Theorem~\ref{thm:ibp}).}
+For fixed $p^*$, each affine line $t \mapsto (R_t p^*)_i$ has slope $-((Ap^*)_i + (A^\top p^*)_i)$, which equals $-2(S p^*)_i$, so the upper envelope $t \mapsto M_t(p^*)$ satisfies $\frac{\dd}{\dd t} M_t(p^*) = -2(S p^*)^\top u(t)$ a.e. Define the survival-weighted test strategy $q_P := \int_0^T 2 P(t)\, u(t)\dd t$, which lies in $\Delta_n$ precisely because $\int_0^T 2P = 1$. Integrating $f_P(p^*) = \int_0^T (-P'(t)) M_t(p^*)\dd t$ by parts with $P(0) = 1$ and $\lim_{t \to T^-} P(t) M_t(p^*) \le 0$ yields
+\[
+  f_P(p^*) \;=\; M_0(p^*) - \lim_{t \to T^-} P(t) M_t(p^*) - (S p^*)^\top q_P \;\ge\; M_0(p^*) - (S p^*)^\top q_P.
+\]
+Evaluating Clarke stationarity at $q = q_P$ cancels \emph{both} $f_P(p^*) = \langle g_u, p^* \rangle$ and $(S p^*)^\top q_P$ simultaneously:
+\[
+  \Reg(p^*) \;=\; M_0(p^*) - p^{*\top} S p^* \;\le\; \langle g_u, q_P \rangle
+  \;=\; \int_0^T\!\!\int_0^T K_P(s, t)\,\bigl(u(s)^\top A u(t)\bigr) \dd s \dd t,
+\]
+where relabeling $(s, t) \leftrightarrow (t, s)$ in the $A^\top$ term yields the scalar kernel
+\[
+  K_P(s, t) \;:=\; 2 w(s)(1 - s) P(t) - 2 P(s) w(t)\, t
+  \;=\; 2 P(s) P(t)\bigl[h(s)(1 - s) - h(t)\, t\bigr].
+\]
+Because $u(s)^\top A u(t) \in [0, 1]$ everywhere, bounding the integral by $\iint (K_P)_+$ eliminates both the dimension $n$ and the game matrix $A$. Already, the textbook exponential $P(t) = e^{-2t}$ ($h \equiv 2$) gives $K_P(s, t) = 4e^{-2(s+t)}(1 - s - t)$, whose positive triangle $s + t < 1$ integrates to $2e^{-2} \approx 0.2707 < 1 - 1/\sqrt{2}$ in three lines with zero hedging (Corollary~\ref{cor:exp}).
 
-  \item \textbf{Three-piece profile and optimal prefix hedging (Section~\ref{sec:closedform}).}
-  Choosing the hazard rate $h = w/P$ in three pieces makes $K_P(s, t) \le 0$ on the entire right half $t \ge 1/2$. On $[0, 1/2]^2$, hedging against prefix averages $q_\alpha$ of $u(t)$ cancels $K_P$ identically on $0 \le s \le t \le 1/2$, certifying $c_{\mathrm{cf}} \approx 0.19994562 < 1/5$ in elementary closed form (Theorem~\ref{thm:cf}). A five-line pointwise proof (Theorem~\ref{thm:kernel_opt}) shows that this prefix kernel is globally optimal among all symmetric nonnegative kernels.
+\paragraph{3.\ Hazard matching, optimal prefix hedging, and the three-piece profile (Section~\ref{sec:closedform}).}
+The factored form of $K_P$ dictates how to drive the bound below $1/5$. First, to make $K_P(s, t) \le 0$ on the entire right half $[0, 1] \times [1/2, 1]$, we require $h(s)(1 - s) \le h(t)\, t$ whenever $t \ge 1/2$. Matching both sides to a constant $\gamma > 1$ uniquely prescribes $h(s) = \gamma/(1 - s)$ on $[0, 1/2]$ and $h(t) = \gamma/t$ on $[1/2, t_1]$, giving $P(t) = (1 - t)^\gamma$ on $[0, 1/2]$ and $P(t) = (4t)^{-\gamma}$ on $[1/2, t_1]$. Second, on $[0, 1/2]^2$, any game making $u(s)^\top A u(t)$ large forces prefix averages $q_\alpha \propto \int_0^\alpha P(t) u(t)\dd t$ ($\alpha \in (0, 1/2]$) to earn high self-payoff $q_\alpha^\top A q_\alpha$, and hence small regret $\Reg(q_\alpha) \le 1 - q_\alpha^\top A q_\alpha$. Integrating $\nu(\alpha)\Reg(q_\alpha)$ against a nonnegative density $\nu$ on $(0, 1/2]$ subtracts a symmetric nonnegative kernel $W_{\mathrm{pre}}(s, t)$ directly from $K_P$:
+\[
+  \min\!\Bigl(\Reg(p^*),\; \inf_{\alpha \in (0, 1/2]} \Reg(q_\alpha)\Bigr)
+  \;\le\; \frac{Y + \iint_{[0,1]^2} (K_P - W_{\mathrm{pre}})_+}{1 + Y},
+  \qquad Y := \int_0^{1/2} \nu(\alpha)\dd \alpha = \iint W_{\mathrm{pre}}.
+\]
+Choosing $\nu(\alpha)$ so that $W_{\mathrm{pre}}(s, t) = \max(0, \min(K_P(s, t), K_P(t, s)))$ cancels $K_P$ identically on $0 \le s \le t \le 1/2$, and a five-line pointwise proof (Theorem~\ref{thm:kernel_opt}) shows that this kernel uniquely minimizes the bound over \emph{all} measurable symmetric nonnegative kernels. Extending $(4t)^{-\gamma_0}$ all the way to $t = 1$ leaves $P(1) \approx 0.193$ and stalls at $0.20009 > 1/5$; closing the survival profile to $P(1) = 0$ via a third power-law piece on $[t_1, 1]$ ($t_1 = 7/8$, $\gamma = 20/17$) shifts survival mass out of the high-$s$ tail and yields the elementary closed-form bound $c_{\mathrm{cf}} = 0.19994562 < 1/5$ (Theorem~\ref{thm:cf}).
 
-  \item \textbf{Exact rational certification and polynomial time (Section~\ref{sec:polytime}).}
-  To avoid irrational powers and tail singularities, we certify a rational $C^1$ piecewise-quadratic replacement ($w_{\min} > 0$) by zero-float Bernstein subdivision to $c_{\mathrm{exact}} \le 0.19997243 < 1/5$. Exact $1$D upper-envelope sweeps evaluate subgradients with zero $t$-discretization error, an unconditional H\"older-$1/2$ transfer lemma (Lemma~\ref{lem:holder}) controls inexact IBP defects, and a hybrid $\ell_1^2 + \ell_2^2$ proximal DC solver with dimension-free $O(1/\delta^2)$ outer iterations and grid rounding achieves deterministic polynomial time (Theorem~\ref{thm:polytime}).
-\end{enumerate}
+\paragraph{4.\ Overcoming the algorithmic obstructions to polynomial time (Section~\ref{sec:polytime}).}
+Converting Theorem~\ref{thm:cf} into a deterministic exact-rational polynomial-time algorithm requires resolving three concrete obstacles:
+\begin{itemize}
+  \item \emph{Rational profile and exact $1$D oracle:} we replace the irrational, tail-singular power law by a $C^1$ piecewise-quadratic rational spline ($64$ knots, $24$ piecewise-linear hedging densities, uniform floor $w_{\min} > 0$) certified via zero-float Bernstein subdivision to $c_{\mathrm{exact}} \le 0.19997243 < 1/5$. Because $M_t(q)$ is the upper envelope of $n$ affine lines, computing its exact breakpoint partition evaluates $f_P(q)$, $g(q)$, $q_P$, and $q_1, \dots, q_{24}$ in $O(n^2 + n\log n)$ rational operations with zero $t$-discretization error.
+  \item \emph{Inexact IBP and unconditional H\"older-$1/2$ transfer (Lemma~\ref{lem:holder}):} a cutting-plane inner solver certifies approximate stationarity via a convex combination $\bar g = \sum_j \mu_j g_{u_j}$ of subgradients evaluated at nearby queries $q_j \neq p$, with attainability gap $r_w = f_P(p) - \langle \bar g, p \rangle$. Because each trajectory $u_j$ switches at the breakpoints of $q_j$ rather than $p$, exact IBP acquires interior jump defects that could blow up on arbitrarily short intervals. Telescoping those signed jumps and exploiting the uniform slope bound $\ell_i'(t; p) \in [-2, 0]$ unconditionally bounds the averaged defect by $2\sqrt{n/w_{\min}}\sqrt{r_w}$, independent of interval lengths.
+  \item \emph{Dimension-free outer convergence and bit-length control (Theorem~\ref{thm:polytime}):} on $\Delta_n$, $\frac{1}{2}p^\top S p$ has Euclidean curvature $O(n)$ but dimension-free $\ell_1$ curvature ($|\frac{1}{2}d^\top S d| \le \frac{1}{4}\|d\|_1^2$). Pairing an $\ell_1^2$ proximal term with a unit $\ell_2^2$ term keeps the cutting-plane subproblem strongly convex while bounding outer iterations by $T \le \lceil 192/\varepsilon_{\mathrm{kkt}}^2 \rceil = O(1/\delta^2)$, independent of $n$; grid rounding between outer steps prevents rational denominator blow-up.
+\end{itemize}
 
 \subsection{Related Work and Organization}\label{sec:related}
 

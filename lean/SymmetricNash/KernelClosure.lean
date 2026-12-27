@@ -307,11 +307,10 @@ theorem approximate_kernel_closure (K : Nat)
     exact h
   exact ⟨hmul, hdiv⟩
 
-/-- Self-contained kernel-residual bound for a convex combination `μ ∈ Δ_J` of `J` trajectories
-on a discrete grid `Fin M`, feeding directly into `approximate_kernel_closure`:
-if each trajectory `j` has `U_j(s, t) ∈ [0, 1]`, `W(s, t) = ∑_m y_m λ_m(s) λ_m(t)`, then
-  `∑_j μ_j (∑_{s,t} K(s,t) U_j(s,t)) - ∑_m y_m (∑_j μ_j (∑_{s,t} λ_m(s) λ_m(t) U_j(s,t)))
-     ≤ ∑_{s,t} posPart (K(s,t) - W(s,t))`. -/
+/-- Helper linear-averaging kernel-residual bound for any family of `[0, 1]`-bounded matrices
+`U_j(s, t)` on a discrete grid `Fin M`. (For the full bilinear convex-combination closure over
+actual averaged trajectories `ū(s) = ∑_j μ_j u_j(s)` in Lemma 4.2, see
+`lemma_4_2_approximate_stationary_closure` below.) -/
 theorem averaged_kernel_residual_bound (J K M : Nat)
     (μ : Fin J → Rat) (y : Fin K → Rat)
     (lam : Fin K → Fin M → Rat)
@@ -391,5 +390,237 @@ theorem averaged_kernel_residual_bound (J K M : Nat)
     apply fsum_congr; intro t; grind
   rw [hcomb]
   exact double_sum_bounded_le_posPart M (fun s t => Kp s t - W s t) Ubar hUbar0 hUbar1
+
+/-- Convex combination of `J` strategies in `Δ_n` remains in `Δ_n`. -/
+def simplexAvg (n J : Nat) (μ : Simplex J) (u : Fin J → Simplex n) : Simplex n where
+  val := fun i => fsum J (fun j => μ.val j * (u j).val i)
+  nonneg := fun i => by
+    apply fsum_nonneg; intro j
+    exact Rat.mul_nonneg (μ.nonneg j) ((u j).nonneg i)
+  sum_eq_one := by
+    rw [fsum_swap]
+    have h1 : fsum J (fun j => fsum n (fun i => μ.val j * (u j).val i)) = fsum J μ.val := by
+      apply fsum_congr; intro j
+      rw [fsum_mul_left, (u j).sum_eq_one]; grind
+    rw [h1, μ.sum_eq_one]
+
+/-- Linearity of `matVec` under weighted finite sums. -/
+theorem matVec_fsum_smul (n J : Nat) (A : Fin n → Fin n → Rat)
+    (μ : Fin J → Rat) (x : Fin J → Fin n → Rat) (i : Fin n) :
+    matVec n A (fun k => fsum J (fun j => μ j * x j k)) i =
+      fsum J (fun j => μ j * matVec n A (x j) i) := by
+  unfold matVec
+  have h1 : fsum n (fun k => A i k * fsum J (fun j => μ j * x j k)) =
+            fsum n (fun k => fsum J (fun j => μ j * (A i k * x j k))) := by
+    apply fsum_congr; intro k
+    rw [← fsum_mul_left]
+    apply fsum_congr; intro j; grind
+  rw [h1, fsum_swap]
+  apply fsum_congr; intro j
+  rw [← fsum_mul_left]
+
+/-- Linearity of `matTVec` under weighted finite sums. -/
+theorem matTVec_fsum_smul (n J : Nat) (A : Fin n → Fin n → Rat)
+    (μ : Fin J → Rat) (x : Fin J → Fin n → Rat) (i : Fin n) :
+    matTVec n A (fun k => fsum J (fun j => μ j * x j k)) i =
+      fsum J (fun j => μ j * matTVec n A (x j) i) := by
+  unfold matTVec
+  have h1 : fsum n (fun k => A k i * fsum J (fun j => μ j * x j k)) =
+            fsum n (fun k => fsum J (fun j => μ j * (A k i * x j k))) := by
+    apply fsum_congr; intro k
+    rw [← fsum_mul_left]
+    apply fsum_congr; intro j; grind
+  rw [h1, fsum_swap]
+  apply fsum_congr; intro j
+  rw [← fsum_mul_left]
+
+/-- Bilinear expansion of `(∑_s α_s v_s)^T A (∑_t α_t v_t) = ∑_{s,t} (α_s α_t) (v_s^T A v_t)`. -/
+theorem bilin_weighted_self (n M : Nat) (A : Fin n → Fin n → Rat)
+    (α : Fin M → Rat) (v : Fin M → Fin n → Rat) :
+    bilin n A (fun i => fsum M (fun s => α s * v s i))
+              (fun i => fsum M (fun t => α t * v t i)) =
+      fsum M (fun s => fsum M (fun t => (α s * α t) * bilin n A (v s) (v t))) := by
+  unfold bilin dot
+  have hmv : ∀ i, matVec n A (fun k => fsum M (fun t => α t * v t k)) i =
+                  fsum M (fun t => α t * matVec n A (v t) i) :=
+    matVec_fsum_smul n M A α v
+  have h1 : fsum n (fun i =>
+      fsum M (fun s => α s * v s i) *
+      matVec n A (fun k => fsum M (fun t => α t * v t k)) i) =
+      fsum n (fun i => fsum M (fun s => fsum M (fun t =>
+        (α s * α t) * (v s i * matVec n A (v t) i)))) := by
+    apply fsum_congr; intro i
+    rw [hmv i, ← fsum_mul_right]
+    apply fsum_congr; intro s
+    rw [← fsum_mul_left]
+    apply fsum_congr; intro t; grind
+  rw [h1, fsum_swap n M]
+  apply fsum_congr; intro s
+  rw [fsum_swap n M]
+  apply fsum_congr; intro t
+  rw [fsum_mul_left]
+
+/-- **Lemma 4.2 (End-to-End Matrix-Level Approximate Stationary Closure)**:
+Given a symmetric game `A ∈ [0, 1]^{n×n}`, an iterate `p`, `J` discrete trajectories
+`u_j : Fin M → Δ_n`, convex weights `μ ∈ Δ_J`, profile weights `(w, P, s̄)`, and `K` hedging
+densities `λ_m` with weights `y_m ≥ 0`:
+defining the convex-averaged subgradient `ḡ = ∑_j μ_j g_j`, test strategy `q̄_P = ∑_j μ_j q_{P,j}`,
+and hedging strategies `q̄_m = ∑_j μ_j q_{m,j}` (which all correspond linearly to the single
+averaged trajectory `ū(s) = ∑_j μ_j u_j(s) ∈ Δ_n`), BOTH `⟨ḡ, q̄_P⟩` and `q̄_m^T A q̄_m` expand
+bilinearly in `ū`, yielding
+  `(1 + Y) R_min ≤ Y + I_+ + ε_kkt + ε_tel`,
+where `Y = ∑_m y_m` and `I_+ = ∑_{s,t} (K_P(s,t) - W(s,t))_+`. -/
+theorem lemma_4_2_approximate_stationary_closure (n J K M : Nat)
+    (A : Fin n → Fin n → Rat) (hA0 : ∀ i j, 0 ≤ A i j) (hA1 : ∀ i j, A i j ≤ 1)
+    (w P sbar : Fin M → Rat)
+    (u : Fin J → Fin M → Simplex n) (μ : Simplex J)
+    (y : Fin K → Rat) (hy_nn : ∀ m, 0 ≤ y m) (lam : Fin K → Fin M → Rat)
+    (p : Fin n → Rat) (M0 eps_kkt eps_tel R_min : Rat) (regQ : Fin K → Rat)
+    (hR_P : R_min ≤ M0 - bilin n A p p)
+    (hR_Q : ∀ m, R_min ≤ regQ m)
+    (hregQ_ub :
+      let qm_j : Fin K → Fin J → Fin n → Rat := fun m j i =>
+        fsum M (fun t => lam m t * (u j t).val i)
+      let qmbar : Fin K → Fin n → Rat := fun m i => fsum J (fun j => μ.val j * qm_j m j i)
+      ∀ m, regQ m ≤ 1 - bilin n A (qmbar m) (qmbar m))
+    (hkkt :
+      let g_j : Fin J → Fin n → Rat := fun j i =>
+        fsum M (fun s => w s * ((1 - sbar s) * matTVec n A (u j s).val i - sbar s * matVec n A (u j s).val i))
+      let qP_j : Fin J → Fin n → Rat := fun j i => fsum M (fun t => 2 * P t * (u j t).val i)
+      let gbar : Fin n → Rat := fun i => fsum J (fun j => μ.val j * g_j j i)
+      let qPbar : Fin n → Rat := fun i => fsum J (fun j => μ.val j * qP_j j i)
+      dot n (fun i => gbar i - matVec n (symPart n A) p i) (fun i => p i - qPbar i) ≤ eps_kkt)
+    (hibp :
+      let g_j : Fin J → Fin n → Rat := fun j i =>
+        fsum M (fun s => w s * ((1 - sbar s) * matTVec n A (u j s).val i - sbar s * matVec n A (u j s).val i))
+      let qP_j : Fin J → Fin n → Rat := fun j i => fsum M (fun t => 2 * P t * (u j t).val i)
+      let gbar : Fin n → Rat := fun i => fsum J (fun j => μ.val j * g_j j i)
+      let qPbar : Fin n → Rat := fun i => fsum J (fun j => μ.val j * qP_j j i)
+      M0 - dot n (matVec n (symPart n A) p) qPbar - dot n gbar p ≤ eps_tel) :
+    let K_P : Fin M → Fin M → Rat := fun s t =>
+      2 * w s * (1 - sbar s) * P t - 2 * P s * w t * sbar t
+    let W : Fin M → Fin M → Rat := fun s t => fsum K (fun m => y m * (lam m s * lam m t))
+    let Y := fsum K y
+    let I_plus := fsum M (fun s => fsum M (fun t => posPart (K_P s t - W s t)))
+    (1 + Y) * R_min ≤ Y + I_plus + eps_kkt + eps_tel ∧
+    R_min ≤ (Y + I_plus + eps_kkt + eps_tel) / (1 + Y) := by
+  intro K_P W Y I_plus
+  -- Define averaged trajectory ū(s) ∈ Δ_n and per-trajectory / averaged objects
+  let ubar : Fin M → Simplex n := fun s => simplexAvg n J μ (fun j => u j s)
+  let g_j : Fin J → Fin n → Rat := fun j i =>
+    fsum M (fun s => w s * ((1 - sbar s) * matTVec n A (u j s).val i - sbar s * matVec n A (u j s).val i))
+  let qP_j : Fin J → Fin n → Rat := fun j i => fsum M (fun t => 2 * P t * (u j t).val i)
+  let qm_j : Fin K → Fin J → Fin n → Rat := fun m j i =>
+    fsum M (fun t => lam m t * (u j t).val i)
+  let gbar : Fin n → Rat := fun i => fsum J (fun j => μ.val j * g_j j i)
+  let qPbar : Fin n → Rat := fun i => fsum J (fun j => μ.val j * qP_j j i)
+  let qmbar : Fin K → Fin n → Rat := fun m i => fsum J (fun j => μ.val j * qm_j m j i)
+  -- Linearity: ḡ = g(ū), q̄_P = q_P(ū), q̄_m = q_m(ū)
+  have hgbar_eq : gbar = fun i =>
+      fsum M (fun s => w s * ((1 - sbar s) * matTVec n A (ubar s).val i - sbar s * matVec n A (ubar s).val i)) := by
+    funext i
+    show fsum J (fun j => μ.val j * fsum M (fun s =>
+      w s * ((1 - sbar s) * matTVec n A (u j s).val i - sbar s * matVec n A (u j s).val i))) = _
+    have h1 : fsum J (fun j => μ.val j * fsum M (fun s =>
+        w s * ((1 - sbar s) * matTVec n A (u j s).val i - sbar s * matVec n A (u j s).val i))) =
+        fsum J (fun j => fsum M (fun s =>
+        μ.val j * (w s * ((1 - sbar s) * matTVec n A (u j s).val i - sbar s * matVec n A (u j s).val i)))) := by
+      apply fsum_congr; intro j; rw [← fsum_mul_left]
+    rw [h1, fsum_swap]
+    apply fsum_congr; intro s
+    have hmt : matTVec n A (ubar s).val i =
+        fsum J (fun j => μ.val j * matTVec n A (u j s).val i) :=
+      matTVec_fsum_smul n J A μ.val (fun j => (u j s).val) i
+    have hmv : matVec n A (ubar s).val i =
+        fsum J (fun j => μ.val j * matVec n A (u j s).val i) :=
+      matVec_fsum_smul n J A μ.val (fun j => (u j s).val) i
+    rw [hmt, hmv]
+    have h2 :
+        w s * ((1 - sbar s) * fsum J (fun j => μ.val j * matTVec n A (u j s).val i) -
+               sbar s * fsum J (fun j => μ.val j * matVec n A (u j s).val i)) =
+        fsum J (fun j => μ.val j * (w s * ((1 - sbar s) * matTVec n A (u j s).val i -
+                                           sbar s * matVec n A (u j s).val i))) := by
+      rw [← fsum_mul_left, ← fsum_mul_left, ← fsum_sub, ← fsum_mul_left]
+      apply fsum_congr; intro j; grind
+    exact h2.symm
+  have hqPbar_eq : qPbar = fun i => fsum M (fun t => 2 * P t * (ubar t).val i) := by
+    funext i
+    show fsum J (fun j => μ.val j * fsum M (fun t => 2 * P t * (u j t).val i)) = _
+    have h1 : fsum J (fun j => μ.val j * fsum M (fun t => 2 * P t * (u j t).val i)) =
+              fsum J (fun j => fsum M (fun t => μ.val j * (2 * P t * (u j t).val i))) := by
+      apply fsum_congr; intro j; rw [← fsum_mul_left]
+    rw [h1, fsum_swap]
+    apply fsum_congr; intro t
+    change fsum J (fun j => μ.val j * (2 * P t * (u j t).val i)) =
+           2 * P t * fsum J (fun j => μ.val j * (u j t).val i)
+    rw [← fsum_mul_left]
+    apply fsum_congr; intro j; grind
+  have hqmbar_eq : ∀ m, qmbar m = fun i => fsum M (fun t => lam m t * (ubar t).val i) := by
+    intro m; funext i
+    show fsum J (fun j => μ.val j * fsum M (fun t => lam m t * (u j t).val i)) = _
+    have h1 : fsum J (fun j => μ.val j * fsum M (fun t => lam m t * (u j t).val i)) =
+              fsum J (fun j => fsum M (fun t => μ.val j * (lam m t * (u j t).val i))) := by
+      apply fsum_congr; intro j; rw [← fsum_mul_left]
+    rw [h1, fsum_swap]
+    apply fsum_congr; intro t
+    change fsum J (fun j => μ.val j * (lam m t * (u j t).val i)) =
+           lam m t * fsum J (fun j => μ.val j * (u j t).val i)
+    rw [← fsum_mul_left]
+    apply fsum_congr; intro j; grind
+  -- Step 1: Reg(p) ≤ ⟨ḡ, q̄_P⟩ + ε_kkt + ε_tel
+  have hregP_ub : M0 - bilin n A p p ≤ dot n gbar qPbar + eps_kkt + eps_tel := by
+    have hexp :
+        dot n (fun i => gbar i - matVec n (symPart n A) p i) (fun i => p i - qPbar i) =
+        dot n gbar p - dot n gbar qPbar - bilin n (symPart n A) p p +
+        dot n (matVec n (symPart n A) p) qPbar := by
+      rw [dot_sub_left, dot_sub_right, dot_sub_right]
+      have hdiag : dot n (matVec n (symPart n A) p) p = bilin n (symPart n A) p p := by
+        rw [dot_comm]; rfl
+      rw [hdiag]; grind
+    have hsym := bilin_symPart_diag n A p
+    have hkkt' : dot n gbar p - dot n gbar qPbar - bilin n A p p +
+                 dot n (matVec n (symPart n A) p) qPbar ≤ eps_kkt := by
+      rw [← hsym, ← hexp]; exact hkkt
+    have hibp' : M0 - dot n (matVec n (symPart n A) p) qPbar - dot n gbar p ≤ eps_tel := hibp
+    grind
+  -- Step 2: Bilinear expansion of ⟨ḡ, q̄_P⟩ and q̄_m^T A q̄_m in ū, giving kernel residual bound ≤ I_+
+  let Ubar : Fin M → Fin M → Rat := fun s t => bilin n A (ubar s).val (ubar t).val
+  have hUbar0 : ∀ s t, 0 ≤ Ubar s t := fun s t => (bilin_bounds n A hA0 hA1 (ubar s) (ubar t)).1
+  have hUbar1 : ∀ s t, Ubar s t ≤ 1 := fun s t => (bilin_bounds n A hA0 hA1 (ubar s) (ubar t)).2
+  have hqTerm : dot n gbar qPbar = fsum M (fun s => fsum M (fun t => K_P s t * Ubar s t)) := by
+    rw [hgbar_eq, hqPbar_eq]
+    exact scalar_kernel_bilinear_identity n M A w P sbar (fun s => (ubar s).val)
+  have hhedge : ∀ m, bilin n A (qmbar m) (qmbar m) =
+      fsum M (fun s => fsum M (fun t => (lam m s * lam m t) * Ubar s t)) := by
+    intro m; rw [hqmbar_eq m]
+    exact bilin_weighted_self n M A (lam m) (fun s => (ubar s).val)
+  have hWsum : fsum K (fun m => y m * bilin n A (qmbar m) (qmbar m)) =
+      fsum M (fun s => fsum M (fun t => W s t * Ubar s t)) := by
+    have h1 : fsum K (fun m => y m * bilin n A (qmbar m) (qmbar m)) =
+              fsum K (fun m => fsum M (fun s => fsum M (fun t =>
+                (y m * (lam m s * lam m t)) * Ubar s t))) := by
+      apply fsum_congr; intro m
+      rw [hhedge m, ← fsum_mul_left]
+      apply fsum_congr; intro s
+      rw [← fsum_mul_left]
+      apply fsum_congr; intro t; grind
+    rw [h1, fsum_swap K M]
+    apply fsum_congr; intro s
+    rw [fsum_swap K M]
+    apply fsum_congr; intro t
+    rw [← fsum_mul_right]
+  have hresid : dot n gbar qPbar - fsum K (fun m => y m * bilin n A (qmbar m) (qmbar m)) ≤ I_plus := by
+    rw [hqTerm, hWsum, ← fsum_sub]
+    have hcomb :
+        fsum M (fun s => fsum M (fun t => K_P s t * Ubar s t) - fsum M (fun t => W s t * Ubar s t)) =
+        fsum M (fun s => fsum M (fun t => (K_P s t - W s t) * Ubar s t)) := by
+      apply fsum_congr; intro s
+      rw [← fsum_sub]
+      apply fsum_congr; intro t; grind
+    rw [hcomb]
+    exact double_sum_bounded_le_posPart M (fun s t => K_P s t - W s t) Ubar hUbar0 hUbar1
+  exact approximate_kernel_closure K y regQ (fun m => bilin n A (qmbar m) (qmbar m))
+    (M0 - bilin n A p p) (dot n gbar qPbar) I_plus eps_kkt eps_tel R_min
+    hy_nn hR_P hR_Q hregP_ub hregQ_ub hresid
 
 end SymmetricNash

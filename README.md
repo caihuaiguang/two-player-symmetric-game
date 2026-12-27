@@ -12,9 +12,9 @@
 
 ## Manuscript
 
-- **Compiled PDF:** [`paper/main.pdf`](paper/main.pdf) (27 pages, compiled cleanly with Tectonic, zero Overfull `\hbox`)
+- **Compiled PDF:** [`paper/main.pdf`](paper/main.pdf) (28 pages, compiled cleanly with Tectonic, zero Overfull `\hbox`)
 - **LaTeX Source:** [`paper/main.tex`](paper/main.tex) (`sections/`, `figures/`, `refs.bib`)
-- **Author:** `gemini-4-neon`, prompted by Huaiguang Cai
+- **Authors:** `gemini-4-neon`, Huaiguang Cai
 
 ## Summary of Main Results
 
@@ -34,7 +34,7 @@ For any two-player symmetric game $A \in [0, 1]^{n \times n}$, we seek a **symme
 .
 ├── README.md
 ├── paper/
-│   ├── main.pdf                      # Compiled 27-page manuscript
+│   ├── main.pdf                      # Compiled 28-page manuscript
 │   ├── main.tex                      # Top-level LaTeX shell
 │   ├── refs.bib                      # Bibliography (29 references)
 │   ├── sections/                     # Sections 1-5 and Appendices A-D
@@ -46,8 +46,8 @@ For any two-player symmetric game $A \in [0, 1]^{n \times n}$, we seek a **symme
 │   └── SymmetricNash/
 │       ├── FinSum.lean               # Finite sums, Cauchy-Schwarz, weighted min bounds over Rat
 │       ├── KernelOpt.lean            # Theorem 3.4: discrete global kernel optimality & uniqueness
-│       ├── SignedIBP.lean            # Lemma 4.2: signed IBP telescoping & Hölder residual transfer
-│       ├── KernelClosure.lean        # Theorem 2.3 & Lemma 4.1: discrete scalar kernel reduction & closure
+│       ├── SignedIBP.lean            # Lemma 4.1: signed IBP telescoping & Hölder residual transfer
+│       ├── KernelClosure.lean        # Theorem 2.3 & Lemma 4.2: discrete scalar kernel reduction & end-to-end closure
 │       ├── RepairCorollaries.lean    # Lemma C.2 & Corollaries C.3-C.4: unilateral mixing repair bounds
 │       └── ClosedFormCert.lean       # Theorem 3.3: closed-form < 1/5 certificate over any OrderedField R
 └── verify/
@@ -66,8 +66,8 @@ The `lean/` package builds on **pure Lean 4.36.0 standard library** (`import Std
 - **What IS kernel-verified in Lean 4:**
   1. `ClosedFormCert.lean` (`closed_form_lt_fifth`): Over any axiom-free `OrderedField R` (e.g., $\mathbb{R}$; `Rat` instance included for consistency) containing nonnegative 17th roots $r_2^{17}=2$, $r_7^{17}=7$, $r_u^{17} = \frac{20/17}{\beta + 20/17}$, proves verbatim Appendix A formulas satisfy $I_3 > 0$, $0 < \beta < 20/17 < 7\beta$, and $c_{\mathrm{cf}} < 1/5$.
   2. `KernelOpt.lean` (`global_kernel_optimality`, `global_kernel_uniqueness`): Discrete-quadrature counterpart of Theorem 3.4 — pointwise optimality and strict uniqueness of $W^*(s,t) = \max(0, \min(K(s,t), K(t,s)))$ for $c \in (0, 1/2)$.
-  3. `SignedIBP.lean` (`signedIBP_telescoping`, `piecewise_ibp_le`, `single_trajectory_holder_sq`, `averaged_holder_transfer_sq`): Finite-partition signed IBP identity and squared Hölder transfer inequalities (Lemma 4.2).
-  4. `KernelClosure.lean` (`scalar_kernel_reduction`, `approximate_kernel_closure`, `averaged_kernel_residual_bound`): Discrete algebraic scalar kernel reduction (Theorem 2.3) and approximate KKT + IBP closure (Lemma 4.1).
+  3. `SignedIBP.lean` (`signedIBP_telescoping`, `piecewise_ibp_le`, `single_trajectory_holder_sq`, `averaged_holder_transfer_sq`): Finite-partition signed IBP identity and squared Hölder transfer inequalities (Lemma 4.1; takes the 1D continuous slope-bounded triangle integral bound as an explicit hypothesis).
+  4. `KernelClosure.lean` (`scalar_kernel_reduction`, `approximate_kernel_closure`, `lemma_4_2_approximate_stationary_closure`): Discrete algebraic scalar kernel reduction (Theorem 2.3) and end-to-end matrix-level bilinear closure over averaged trajectories $\bar u(s) = \sum_j \mu_j u_j(s)$ (Lemma 4.2).
   5. `RepairCorollaries.lean` (`unilateral_repair_bound`, `corollary_bimatrix_lt_2_7`, `corollary_K3_lt_3_8`, `corollary_kappa4_lt_4_9`, `corollary_kappa5_lt_half`, `concrete_corollaries_cExact`): Lemma C.2 and Corollaries C.3–C.4.
 - **What is NOT formalized in Lean 4 (verified analytically in `paper/` and via zero-float Python `Fraction` scripts in `verify/`):**
   - Continuous Lebesgue/Riemann integration, Clarke subdifferential calculus for integral functionals (Lemma 2.2), and antiderivative derivations of Appendix A from the double integrals;
