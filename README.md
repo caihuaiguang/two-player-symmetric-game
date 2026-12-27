@@ -22,7 +22,13 @@ A strategy $p$ with $\mathrm{Reg}(p) \le \varepsilon$ is called a **symmetric $\
 
 **Why symmetric equilibria do not follow from general bimatrix algorithms.** Every symmetric game $(A, A^\top)$ is a bimatrix game, so general bimatrix algorithms can compute an *asymmetric* approximate equilibrium $(x, y)$—even below $1/5$. However, symmetrizing $(x, y)$ can destroy the guarantee. For example, in the $3 \times 3$ symmetric game
 
-$$A = \begin{pmatrix} 0 & 1 & 0 \\ 1 & 0 & 0 \\ 1 & 1 & 0 \end{pmatrix},$$
+```math
+A = \begin{pmatrix}
+0 & 1 & 0 \\
+1 & 0 & 0 \\
+1 & 1 & 0
+\end{pmatrix},
+```
 
 the asymmetric pair $(e_1, e_2)$ is an exact Nash equilibrium (regret $0$), yet every symmetric mixture $p = \lambda e_1 + (1-\lambda)e_2$ suffers $\mathrm{Reg}(p) = 1 - 2\lambda(1-\lambda) \ge 1/2$.
 
