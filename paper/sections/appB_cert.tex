@@ -1,24 +1,86 @@
 \section{Algorithmic Details: Exact Certificate, Active-Set Sweep, and Formal Verification}\label{app:cert}
 
-\subsection{Zero-Float Bernstein Subdivision Certificate}
+\subsection{Self-Contained 24-Coefficient Polynomial Certificate and Prefix Sandwich}\label{app:poly_cert}
 
-For the algorithmic profile of Section~\ref{sec:polytime}, the knot grid $0 = \hat t_0 < \hat t_1 < \cdots < \hat t_{64} = 1$, nodal density values $w(\hat t_a) \in \Q_{>0}$, piecewise-linear probability densities $\lambda_1, \dots, \lambda_{24}$, and rational weights $y_1, \dots, y_{24} \in \Q_{\ge 0}$ are stored verbatim as exact integer numerators and denominators in the JSON file \texttt{verify/\allowbreak rational\_profile\_cert.json}.
+For the algorithmic profile of Section~\ref{sec:polytime}, the three-piece exact rational survival profile $P(s) = P_r(z_r(s))$ is defined on $J_1 = [0, 1/2]$ ($L_1 = 1/2$, $z_1(s) = 2s$), $J_2 = [1/2, 7/8]$ ($L_2 = 3/8$, $z_2(s) = \frac{8}{3}(s - \frac{1}{2})$), and $J_3 = [7/8, 1]$ ($L_3 = 1/8$, $z_3(s) = 8(s - \frac{7}{8})$) by
+\[
+  P_r(z) \;=\; \sum_{k=0}^{d_r} c_{r,k}\, z^k \qquad (z \in [0, 1],\; d_1 = 6,\; d_2 = 7,\; d_3 = 8),
+\]
+using the $24$ explicit rational coefficients listed verbatim in Table~\ref{tab:poly_coeffs} (with hazard target $\gamma_0 = 20/17$ and knot $t_1 = 7/8$; no external data files are required).
 
-On each grid cell $[\hat t_a, \hat t_{a+1}] \times [\hat t_b, \hat t_{b+1}]$ ($0 \le a, b < 64$):
-\begin{itemize}
-  \item $w$ and each $\lambda_m$ are affine in one variable, while $P$ is quadratic, so $K_P(s, t) - W_{\mathrm{rat}}(s, t)$ is an exact polynomial of bidegree at most $(2, 2)$ in $(s, t)$ with rational coefficients.
-  \item Rewriting this polynomial in the $(2, 2)$ bivariate Bernstein basis $\{B_{i,2}(\xi) B_{j,2}(\zeta)\}_{0 \le i,j \le 2}$ on $[0, 1]^2$ yields $9$ exact rational coefficients $c_{i,j}$.
-  \item By the convex-hull property of Bernstein polynomials, if $\max_{i,j} c_{i,j} \le 0$ then the cell contributes $0$ to $\iint (K_P - W_{\mathrm{rat}})_+$; if $\min_{i,j} c_{i,j} \ge 0$ then the cell's exact contribution equals its area times $\frac{1}{9}\sum_{i,j} c_{i,j}$; otherwise, the cell is subdivided dyadically by exact de Casteljau bisection up to depth $5$, and any remaining sign-indefinite subcell is rigorously upper-bounded by $\text{area} \times \frac{1}{9}\sum_{i,j} \max(c_{i,j}, 0)$.
-\end{itemize}
-Every step uses Python's arbitrary-precision \texttt{fractions.Fraction} arithmetic with zero floating-point operations. Across all $64 \times 64$ cells, this certifies~\eqref{eq:cert_params}--\eqref{eq:cert_bound} with exact rational values
+\begin{table}[t]
+\centering
+\caption{Exact $24$-coefficient three-piece rational polynomial profile $P_r(z) = \sum_{k=0}^{d_r} c_{r,k} z^k$ ($z \in [0, 1]$) on $J_1 = [0, 1/2]$, $J_2 = [1/2, 7/8]$, and $J_3 = [7/8, 1]$.}\label{tab:poly_coeffs}
+\smallskip
+{\footnotesize
+\renewcommand{\arraystretch}{1.2}
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{@{}clll@{}}
+\toprule
+$k$ & Piece $1$: $c_{1,k}$ on $J_1 = [0, 1/2]$ & Piece $2$: $c_{2,k}$ on $J_2 = [1/2, 7/8]$ & Piece $3$: $c_{3,k}$ on $J_3 = [7/8, 1]$ \\
+\midrule
+$0$ & $1$ & $5397721/12200000$ & $43661/190625$ \\
+$1$ & $-58823/100000$ & $-952539/2440000$ & $-807/20000$ \\
+$2$ & $519/20000$ & $15901/50000$ & $-4563/100000$ \\
+$3$ & $177/50000$ & $-12369/50000$ & $13913/50000$ \\
+$4$ & $23/25000$ & $8727/50000$ & $-153343/100000$ \\
+$5$ & $1/50000$ & $-9831/100000$ & $222183/50000$ \\
+$6$ & $2881/12200000$ & $729/20000$ & $-718007/100000$ \\
+$7$ & --- & $-633/100000$ & $599381/100000$ \\
+$8$ & --- & --- & $-869457297/427000000$ \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\paragraph{Exact boundary identities and $10$ elementary 1D Bernstein checks.}
+Direct polynomial evaluation in exact rational arithmetic verifies
 \begin{gather*}
-  P(0) = 1, \qquad
-  \int_0^1 P(t)\dd t = \frac{1}{2}, \qquad
-  P(1) = \frac{1647353357490603301}{18338575000000000000}, \\
-  w_{\min} = \frac{31195481}{100000000}, \qquad
-  Y_{\mathrm{rat}} = \frac{3997621}{25000000},
+  P_1(0) = 1, \qquad
+  P_1(1) = P_2(0) = \frac{5397721}{12200000}, \qquad
+  w_1(\tfrac{1}{2}) = w_2(\tfrac{1}{2}) = 2\gamma_0 P_1(\tfrac{1}{2}), \\
+  P_2(1) = P_3(0) = \frac{43661}{190625}, \qquad
+  P_3(1) = \frac{46582093}{427000000} > 0, \qquad
+  \sum_{r=1}^3 L_r \int_0^1 P_r(z)\dd z = \frac{1}{2}.
 \end{gather*}
-$I_{\mathrm{ub}} \le 0.072044143500$, and $c_{\mathrm{exact}} = (Y_{\mathrm{rat}} + I_{\mathrm{ub}})/(1 + Y_{\mathrm{rat}}) \le 0.199972424893 < 1/5$.
+To certify positivity of a univariate degree-$d$ rational polynomial $q(z)$ on $[0, 1]$, subdivide $[0, 1]$ into $K_r$ equal subintervals $[j/K_r, (j+1)/K_r]$, re-express $q$ on each subinterval in the degree-$d$ Bernstein basis $\{B_{i,d}(u)\}_{i=0}^d$, and verify that every Bernstein coefficient is strictly positive (or nonnegative). With $K_1 = 2$ on $J_1$, $K_2 = 4$ on $J_2$, and $K_3 = 8$ on $J_3$, ten elementary 1D Bernstein checks certify~\eqref{eq:poly_hazard_envelopes}:
+\begin{enumerate}
+  \item on $J_1$ ($K_1 = 2$): $w_1 > 0$, $(s w_1(s))' \ge 0$, $\gamma_0 P_1 - w_1(1 - s) \ge 0$, and $w_1(1 - s) - \gamma_{\mathrm{lo}} P_1 \ge 0$ (dividing out the known endpoint root $(1 - z)$ at $s = 1/2$ where $\gamma_0 P_1(1/2) = w_1(1/2)/2$);
+  \item on $J_2$ ($K_2 = 4$): $w_2 > 0$, $w_2 s - \gamma_0 P_2 \ge 0$ (dividing out the root $z$ at $s = 1/2$), $\gamma_{\mathrm{hi}} P_2 - w_2 s \ge 0$, and $\gamma_0 P_2 - w_2(1 - s) \ge 0$;
+  \item on $J_3$ ($K_3 = 8$): $w_3 > 0$, $w_3 s - \gamma_0 P_3 \ge 0$, and $\beta_Q P_3 - w_3(1 - s) \ge 0$,
+\end{enumerate}
+where $\gamma_{\mathrm{lo}} = \frac{117643}{100000}$, $\gamma_{\mathrm{hi}} = \frac{117661}{100000}$, $\beta_Q = \frac{9127}{50000} < \gamma_0$, and $t_{\mathrm{hi}} = \frac{\beta_Q}{\gamma_{\mathrm{lo}} + \beta_Q} = \frac{18254}{135897}$. Every check is verified with zero floating-point arithmetic in both \texttt{verify/\allowbreak verify\_poly\_profile\_cert.py} and pure-integer Lean~4 kernel \texttt{decide} (\texttt{PolyProfileCert.lean}).
+
+\paragraph{Exact polynomial majorant integration and master bilinear kernel bound.}
+By~\eqref{eq:poly_hazard_envelopes}, $K_P(s, t) \le 0$ everywhere on $[0, 1] \times (J_2 \cup J_3)$. On the three remaining blocks $J_r \times J_1$ ($r \in \{1, 2, 3\}$):
+\begin{itemize}
+  \item On $J_1 \times J_1$, the prefix gap $g(t) := \gamma_0 - \frac{t w_1(t)}{P_1(t)}$ is non-increasing (since $t w_1(t)$ is non-decreasing and $P_1(t) > 0$ is decreasing) with $g(1/2) = 0$. For $s \le t$, $K_P(s, t) - W_{\mathrm{cont}}(s, t) = 2 P_1(t)[w_1(s)(1-s) - \gamma_0 P_1(s)] \le 0$, where $W_{\mathrm{cont}}(s, t) := 2 P_1(s) P_1(t) g(\max(s, t))$; for $s > t$, $K_P(s, t) - W_{\mathrm{cont}}(s, t) \le 2 P_1(s) P_1(t)[g(t) - g(s)] = 2[w_1(s) s P_1(t) - P_1(s) w_1(t) t]$ is nonnegative and integrates exactly to $I_{11} := \iint_{0 \le t \le s \le 1/2} 2[w_1(s) s P_1(t) - P_1(s) w_1(t) t]\dd s\dd t \approx 0.043959984947$.
+  \item On $J_2 \times J_1$,~\eqref{eq:poly_hazard_envelopes} gives $h_2(s)(1-s) \le \gamma_{\mathrm{hi}}\frac{1-s}{s}$ and $h_1(t) t \ge \gamma_{\mathrm{lo}}\frac{t}{1-t}$, so $K_P(s, t) \le 0$ whenever $t \ge t^*(s) := \frac{\gamma_{\mathrm{hi}}(1-s)}{\gamma_{\mathrm{lo}} s + \gamma_{\mathrm{hi}}(1-s)}$. Integrating $K_P$ over the main triangle $0 \le t \le 1 - s$ ($I_{21,\mathrm{main}} \approx 0.027782089559$) and bounding the tiny sliver $1 - s \le t \le t^*(s)$ via its exact polynomial upper bound ($I_{21,\mathrm{sliver}} \approx 2.285\times 10^{-9}$) gives the exact rational majorant $I_{21} := I_{21,\mathrm{main}} + I_{21,\mathrm{sliver}}$.
+  \item On $J_3 \times J_1$, $w_3(s)(1-s) \le \beta_Q P_3(s)$ and $w_1(t) t \ge \gamma_{\mathrm{lo}} \frac{t}{1-t} P_1(t)$ force $K_P(s, t) \le 0$ for all $t \ge t_{\mathrm{hi}}$, while on $J_3 \times [0, t_{\mathrm{hi}}]$ the exact nonnegative polynomial majorant $2[\beta_Q P_3(s) P_1(t) - P_3(s) w_1(t) t]$ integrates to $I_{31} \approx 0.000591005305$.
+\end{itemize}
+Together with $Y_{\mathrm{poly}} = \iint_{J_1^2} W_{\mathrm{cont}}(s, t)\dd s\dd t = \int_0^{1/2} 4 Z_1(s)(\gamma_0 P_1(s) - s w_1(s))\dd s \approx 0.159541766064$, we obtain $I_{\mathrm{ub}} := I_{11} + I_{21} + I_{31} \approx 0.072333082095$ and $c_{\mathrm{poly}} = (Y_{\mathrm{poly}} + I_{\mathrm{ub}})/(1 + Y_{\mathrm{poly}}) = 0.199971104918\ldots < \frac{19997111}{100000000} < \frac{1}{5}$.
+
+\paragraph{Proof of the uniform-grid prefix discretization sandwich~\eqref{eq:prefix_sandwich}.}
+Fix $K \ge 1$ and $\alpha_k := k/(2K)$ ($0 \le k \le K$). Partition $J_1^2 = [0, 1/2]^2$ into L-shaped shells $S_m := \{(s, t) \in J_1^2 : \max(s, t) \in (\alpha_m, \alpha_{m+1}]\}$ ($0 \le m < K$), each of $P_1 \otimes P_1$-measure $\Delta_m := Z_1(\alpha_{m+1})^2 - Z_1(\alpha_m)^2$. By Abel summation, $W_K(s, t) = 2 P_1(s) P_1(t) g(\alpha_{m+1})$ on $S_m$, while $W_{\mathrm{cont}}(s, t) = 2 P_1(s) P_1(t) g(\max(s, t))$ satisfies $2 P_1(s) P_1(t) g(\alpha_{m+1}) \le W_{\mathrm{cont}}(s, t) \le 2 P_1(s) P_1(t) g(\alpha_m)$ on $S_m$ since $g$ is non-increasing. Integrating over $S_m$ and summing $m = 0, \dots, K - 1$ gives $Y_{\mathrm{disc}}(K) \le Y_{\mathrm{poly}} \le Y_{\mathrm{upper}}(K)$ and, for every $B : [0, 1]^2 \to [0, 1]$,
+\begin{align*}
+  \iint_{[0,1]^2} (K_P - W_K)\, B
+  &\;\le\; \iint_{[0,1]^2} (K_P - W_{\mathrm{cont}})_+ + \iint_{J_1^2} (W_{\mathrm{cont}} - W_K) \\
+  &\;\le\; I_{\mathrm{ub}} + \bigl(Y_{\mathrm{upper}}(K) - Y_{\mathrm{disc}}(K)\bigr).
+\end{align*}
+Finally, since $P_1(u) \le 1$ and $Z_1(\alpha) \le 1/2$ on $[0, 1/2]$, we have $\Delta_m = (Z_1(\alpha_{m+1}) + Z_1(\alpha_m))\cdot(Z_1(\alpha_{m+1}) - Z_1(\alpha_m)) \le 1 \cdot \frac{1}{2K} = \frac{1}{2K}$, whence telescoping yields
+\[
+  Y_{\mathrm{upper}}(K) - Y_{\mathrm{disc}}(K)
+  \;=\; \sum_{m=0}^{K-1} 2 \Delta_m \bigl(g(\alpha_m) - g(\alpha_{m+1})\bigr)
+  \;\le\; \frac{1}{K}\sum_{m=0}^{K-1}\bigl(g(\alpha_m) - g(\alpha_{m+1})\bigr)
+  \;=\; \frac{\gamma_0}{K}.
+\]
+Because $c_{\mathrm{poly}} < 1$ and $1 + Y_{\mathrm{disc}}(K) \ge 1$, letting $E := Y_{\mathrm{upper}}(K) - Y_{\mathrm{disc}}(K) \le \gamma_0/K$ gives
+\[
+  \frac{Y_{\mathrm{upper}}(K) + I_{\mathrm{ub}}}{1 + Y_{\mathrm{disc}}(K)} - c_{\mathrm{poly}}
+  \;=\; \frac{(Y_{\mathrm{upper}}(K) - Y_{\mathrm{poly}}) + c_{\mathrm{poly}}(Y_{\mathrm{poly}} - Y_{\mathrm{disc}}(K))}{1 + Y_{\mathrm{disc}}(K)}
+  \;\le\; E \;\le\; \frac{\gamma_0}{K},
+\]
+establishing~\eqref{eq:prefix_sandwich}.
 
 \subsection{Exact Active-Set Parametric Sweep and Bit-Length Proof (Lemma~\ref{lem:smooth_path}(2))}\label{app:sweep}
 
@@ -36,9 +98,9 @@ Given the current point $t_0 \in [0, 1)$ and $\tau(t_0)$, partition $[n]$ into
 \]
 Because $\sum_{i \in S_>} (a_i(t_0) - \tau(t_0)) = 1$, the set $S_>$ is always nonempty ($|S_>| \ge 1$). For sufficiently small $\varepsilon > 0$, continuity keeps every $i \in S_>$ strictly active and every $i \in S_<$ strictly inactive, while an index $i \in S_=$ enters the active set on $(t_0, t_0 + \varepsilon)$ if and only if $-\beta_i > \tau'_+(t_0)$. Differentiating $\sum_{i=1}^n (a_i(t_0 + \varepsilon) - \tau(t_0 + \varepsilon))_+ = 1$ at $\varepsilon = 0^+$ characterizes the exact right derivative $\sigma^* := \tau'_+(t_0)$ as the unique root of the strictly decreasing piecewise-linear function
 \[
-  h(\sigma) \;:=\; \sum_{i \in S_>} (-\beta_i - \sigma) + \sum_{i \in S_=} (-\beta_i - \sigma)_+ \;=\; 0.
+  h_{t_0}(\sigma) \;:=\; \sum_{i \in S_>} (-\beta_i - \sigma) + \sum_{i \in S_=} (-\beta_i - \sigma)_+ \;=\; 0.
 \]
-Order $S_= = \{i_1, \dots, i_m\}$ with $-\beta_{i_1} \ge \cdots \ge -\beta_{i_m}$ ($O(|S_=|\log|S_=|)$ comparisons), set $S_k := S_> \cup \{i_1, \dots, i_k\}$ and $\sigma_k := -\frac{1}{|S_k|}\sum_{j \in S_k} \beta_j$ ($0 \le k \le m$). For each $k \ge 1$, direct algebra gives $h(-\beta_{i_k}) = |S_k|(\sigma_k + \beta_{i_k})$, so $-\beta_{i_k} > \sigma^* \iff h(-\beta_{i_k}) < 0 \iff -\beta_{i_k} > \sigma_k$. Hence the largest $k^* \in \{0, \dots, m\}$ with $k^* = 0$ or $-\beta_{i_{k^*}} > \sigma_{k^*}$ yields the exact right derivative $\sigma^* = \sigma_{k^*}$ and exact strictly active set $S_+ := S_{k^*}$ on $(t_0, t_1)$, with
+Order $S_= = \{i_1, \dots, i_m\}$ with $-\beta_{i_1} \ge \cdots \ge -\beta_{i_m}$ ($O(|S_=|\log|S_=|)$ comparisons), set $S_k := S_> \cup \{i_1, \dots, i_k\}$ and $\sigma_k := -\frac{1}{|S_k|}\sum_{j \in S_k} \beta_j$ ($0 \le k \le m$). For each $k \ge 1$, direct algebra gives $h_{t_0}(-\beta_{i_k}) = |S_k|(\sigma_k + \beta_{i_k})$, so $-\beta_{i_k} > \sigma^* \iff h_{t_0}(-\beta_{i_k}) < 0 \iff -\beta_{i_k} > \sigma_k$. Hence the largest $k^* \in \{0, \dots, m\}$ with $k^* = 0$ or $-\beta_{i_{k^*}} > \sigma_{k^*}$ yields the exact right derivative $\sigma^* = \sigma_{k^*}$ and exact strictly active set $S_+ := S_{k^*}$ on $(t_0, t_1)$, with
 \[
   \tau_{S_+}(t) \;=\; \bar\alpha_{S_+} - \frac{1}{|S_+|} + \sigma^* t,
   \qquad
@@ -46,7 +108,7 @@ Order $S_= = \{i_1, \dots, i_m\}$ with $-\beta_{i_1} \ge \cdots \ge -\beta_{i_m}
 \]
 satisfying $\tau_{S_+}(t_0) = \tau(t_0)$ (since $a_j(t_0) = \tau(t_0)$ on $S_+ \setminus S_>$).
 
-\paragraph{Next breakpoint and strict progress.}
+\paragraph{Next breakpoint, degeneracy-free strict slope increase, and constructive bound $R \le 2n - 1$.}
 The active set $S_+$ remains valid until either an active index $i \in S_+$ crosses $\tau_{S_+}$ downward (requiring $-\beta_i < \sigma^*$, which automatically implies $i \in S_>$ and hence $a_i(t_0) > \tau_{S_+}(t_0)$) or an inactive index $i \notin S_+$ crosses $\tau_{S_+}$ upward (requiring $-\beta_i > \sigma^*$, which excludes $S_= \setminus S_+$ and hence implies $i \in S_<$ and $a_i(t_0) < \tau_{S_+}(t_0)$). Therefore the exact next breakpoint is
 \[
   t_1 \;:=\; \min\!\left(1,\;
@@ -54,18 +116,54 @@ The active set $S_+$ remains valid until either an active index $i \in S_+$ cros
     \min_{\substack{i \notin S_+ \\ \beta_i < -\sigma^*}} \frac{\bar\alpha_{S_+} - 1/|S_+| - \alpha_i}{-\sigma^* - \beta_i}\right)
   \;>\; t_0.
 \]
-Every candidate quotient strictly exceeds $t_0$ and is evaluated in $O(n)$ exact rational operations. Repeating from $t_0 \leftarrow t_1$ until $t_1 = 1$ visits at most $R \le 2n - 1$ pieces (Lemma~\ref{lem:smooth_path}(1)), taking at most $O(n^2\log n)$ exact rational operations in total.
+Every candidate quotient strictly exceeds $t_0$ and is evaluated in $O(n)$ exact rational operations. Crucially, even under arbitrary simultaneous degenerate events at any interior breakpoint $t_1 < 1$, let $S_>^{(1)} := \{i : a_i(t_1) > \tau_{S_+}(t_1)\}$ and $S_=^{(1)} := \{i : a_i(t_1) = \tau_{S_+}(t_1)\}$. By definition of $t_1$, $S_+ \subseteq S_>^{(1)} \cup S_=^{(1)}$, every exiting index $i \in S_+ \cap S_=^{(1)}$ satisfies $-\beta_i < \sigma^*$ (so $(-\beta_i - \sigma^*)_+ = 0$), every entering index $j \in S_=^{(1)} \setminus S_+$ satisfies $-\beta_j > \sigma^*$ (so $(-\beta_j - \sigma^*)_+ = -\beta_j - \sigma^* > 0$), and at least one such crossing index exists. Evaluating the next-step residual $h_{t_1}$ at the old slope $\sigma^*$ therefore gives
+\[
+  h_{t_1}(\sigma^*)
+  \;=\; \underbrace{\sum_{i \in S_+} (-\beta_i - \sigma^*)}_{=\, 0}
+        + \sum_{i \in S_+ \cap S_=^{(1)}} (\sigma^* + \beta_i)
+        + \sum_{j \in S_=^{(1)} \setminus S_+} (-\beta_j - \sigma^*)
+  \;>\; 0 \;=\; h_{t_1}(\sigma^*_{t_1}).
+\]
+Since $h_{t_1}$ is strictly decreasing, we obtain $\sigma^*_{t_1} > \sigma^*$ strictly at every interior breakpoint $t_1 < 1$. Assigning each coordinate $i \in [n]$ a three-state phase $\psi_i(r) \in \{2, 1, 0\}$ on piece $r$---phase $2$ (pre-active) if $i \notin S_r$ and $-\beta_i > \sigma^*_r$; phase $1$ (active) if $i \in S_r$; phase $0$ (post-active) if $i \notin S_r$ and $-\beta_i \le \sigma^*_r$---strict increase of $\sigma^*_r$ forbids every upward transition ($0 \not\to 1, 2$ and $1 \not\to 2$) while forcing at least one crossing index to decrease strictly in phase at every interior breakpoint. Because $|S_0| \ge 1$ gives $\Psi(0) := \sum_{i=1}^n \psi_i(0) \le 2n - 1$ and $\Psi(r) \ge 1$ (since $|S_r| \ge 1$), the loop terminates constructively in at most $R \le 2n - 1$ pieces, taking at most $O(n^2\log n)$ exact rational operations in total.
 
 \paragraph{Non-compounding bit-length.}
-Write $A_{ij} = \text{num}_{ij}/q_{ij}$; because $L_A$ is the total binary encoding length of $A$, we have $\sum_{i,j=1}^n \log_2 q_{ij} \le L_A$. For any grid iterate $p \in (1/N_{\mathrm{grid}})\mathbb{Z}_{\ge 0}^n \cap \Delta_n$, every entry $\alpha_i = \eta(Ap)_i$ and $\beta_i = 2\eta(Sp)_i$ has denominator dividing $N_{\mathrm{grid}}\cdot\mathrm{den}(\eta)\cdot\prod_{i,j} q_{ij}$ and numerator magnitude $O(\eta)$, hence binary encoding length $O(L_A + \log(\eta N_{\mathrm{grid}}))$. Crucially, the closed-form quotient defining each breakpoint $t_1$ depends \emph{directly} on $(\alpha, \beta, S_+)$ and \emph{not} on the preceding breakpoint $t_0$: its numerator and denominator are linear combinations of at most $|S_+| + 1 \le n + 1$ entries of $(\alpha, \beta)$ scaled by $|S_+| \le n$. Consequently every breakpoint $\tau_r$, endpoint value $u_\eta(\tau_r; p)$, and cell-level Simpson integral has binary encoding length $O(L_A + \log(\eta N_{\mathrm{grid}} n))$, with zero bit-length compounding across $r = 0, \dots, R$. \hfill$\square$
+Write $A_{ij} = \text{num}_{ij}/q_{ij}$; because $L_A$ is the total binary encoding length of $A$, we have $\sum_{i,j=1}^n \log_2 q_{ij} \le L_A$. For any grid iterate $p \in (1/N_{\mathrm{grid}})\mathbb{Z}_{\ge 0}^n \cap \Delta_n$, every entry $\alpha_i = \eta(Ap)_i$ and $\beta_i = 2\eta(Sp)_i$ has denominator dividing $N_{\mathrm{grid}}\cdot\mathrm{den}(\eta)\cdot\prod_{i,j} q_{ij}$ and numerator magnitude $O(\eta)$, hence binary encoding length $O(L_A + \log(\eta N_{\mathrm{grid}}))$. Crucially, the closed-form quotient defining each breakpoint $t_1$ depends \emph{directly} on $(\alpha, \beta, S_+)$ and \emph{not} on the preceding breakpoint $t_0$: its numerator and denominator are linear combinations of at most $|S_+| + 1 \le n + 1$ entries of $(\alpha, \beta)$ scaled by $|S_+| \le n$. Consequently every breakpoint $\tau_r$, endpoint value $u_\eta(\tau_r; p)$, and cell-level exact monomial antiderivative (fixed polynomial degree $D \le 9$) has binary encoding length $O(L_A + \log(\eta N_{\mathrm{grid}} n))$, with zero bit-length compounding across $r = 0, \dots, R$. \hfill$\square$
 
-\subsection{Reproducible Companion Scripts and Lean~4 Formalization}\label{app:verification}
+\subsection{Reproducible Companion Scripts and Unconditional Pure-Stdlib Lean~4 Formalization}\label{app:verification}
 
-All constants, certificates, extensions, and tightness diagnostics in this paper are independently verified by four standalone Python scripts in \texttt{verify/} and a pure-stdlib Lean~4.36.0 package in \texttt{lean/}:
+All constants, certificates, active-set sweeps, extensions, and tightness diagnostics in this paper are independently verified by five standalone Python scripts in \texttt{verify/} and an unconditional $15{,}515$-line pure-stdlib Lean~4.36.0 package in \texttt{lean/}:
 \begin{itemize}
-  \item \texttt{verify\_closed\_form\_lt02.py}: Exact \texttt{fractions.Fraction} interval-arithmetic verification of Theorem~\ref{thm:cf} ($0.199945616644538 \le c_{\mathrm{cf}} \le 0.199945616644539 < 1/5$), two bounded-density / dyadic variants, an alternative three-piece pure-polynomial rational profile (degrees $5, 5, 3$; quadrature $c \approx 0.19998873 < 1/5$), and five game-level checks.
-  \item \texttt{verify\_rational\_profile\_cert.py} (\texttt{rational\_profile\_cert.json}): Zero-float Bernstein-subdivision verification of~\eqref{eq:cert_params}--\eqref{eq:cert_bound} used in Theorems~\ref{thm:polytime} and~\ref{thm:polymatrix}(2).
-  \item \texttt{verify\_bimatrix\_polymatrix.py}: Exact rational verification of Corollaries~\ref{cor:bimatrix} and~\ref{cor:polymatrix} together with game-level checks on $16$ bimatrix games and $6$ undirected polymatrix topologies ($K_3, P_3, C_4, K_4, C_5$, and an irregular $5$-player graph).
-  \item \texttt{verify\_tightness\_lp.py}: Reproduces all variational profile optimizations, support-extension checks, and zero-relaxation-gap realizable-game adversarial linear programs in Appendix~\ref{app:tightness} (Table~\ref{tab:tightness}).
-  \item \texttt{lean/\allowbreak SymmetricNash/} (pure Lean~4.36.0 standard library, zero Mathlib, zero \texttt{sorry}, zero \texttt{native\_decide}, audited via \texttt{\#print axioms} to depend solely on \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}): kernel-verifies Theorem~\ref{thm:cf}'s algebraic certificate over any ordered field (\texttt{ClosedFormCert.lean}), discrete global kernel optimality (\texttt{KernelOpt.lean}), discrete scalar kernel reduction (\texttt{KernelClosure.lean}), unilateral repair bounds (\texttt{RepairCorollaries.lean}), and the complete exact-rational $\ell_2$-smoothed Frank--Wolfe chain of Lemmas~\ref{lem:smoothed_closure}--\ref{lem:fw_smooth_descent} and Theorem~\ref{thm:polytime}(1) (\texttt{SmoothedFW.lean}, $3{,}085$ lines). Continuous Lebesgue/Riemann calculus (Sections~\ref{sec:framework}--\ref{sec:closedform}), execution of the concrete $64\times 64$ Bernstein certificate table (\texttt{verify\_\allowbreak rational\_\allowbreak profile\_\allowbreak cert.py}), and the explicit active-set sweep construction (Appendix~\ref{app:sweep}) remain verified analytically and via zero-float Python \texttt{Fraction} scripts.
+  \item \texttt{verify\_closed\_form\_lt02.py}: Exact \texttt{fractions.Fraction} interval-arithmetic verification of Theorem~\ref{thm:cf} ($0.199945616644538 \le c_{\mathrm{cf}} \le 0.199945616644539 < 1/5$), two bounded-density / dyadic variants, and five game-level checks.
+  \item \texttt{verify\_poly\_profile\_cert.py}: Zero-float stdlib-\texttt{Fraction} verification of the $24$-coefficient three-piece rational polynomial profile (Table~\ref{tab:poly_coeffs}), all $10$ 1D Bernstein checks, exact polynomial majorant integration ($c_{\mathrm{poly}} < 19997111/10^8 < 1/5$), and the uniform-grid prefix sandwich~\eqref{eq:prefix_sandwich} in $< 0.02$\,s.
+  \item \texttt{verify\_\allowbreak active\_\allowbreak set\_\allowbreak sweep.py}: Exact \texttt{Fraction} tests of the active-set sweep (Appendix~\ref{app:sweep}), exact monomial integration, exact smoothed IBP, and the full \texttt{polyFWSolve} algorithm across degenerate simultaneous-crossing families and benchmark symmetric games.
+  \item \texttt{verify\_\allowbreak bimatrix\_\allowbreak polymatrix.py}: Exact rational verification of Corollaries~\ref{cor:bimatrix} and~\ref{cor:polymatrix} together with game-level checks on $16$ bimatrix games and $6$ undirected polymatrix topologies ($K_3, P_3, C_4, K_4, C_5$, and an irregular $5$-player graph).
+  \item \texttt{verify\_\allowbreak tightness\_\allowbreak lp.py}: Reproduces all variational profile optimizations, support-extension checks, and zero-relaxation-gap realizable-game adversarial linear programs in Appendix~\ref{app:tightness} (Table~\ref{tab:tightness}).
+  \item \texttt{lean/\allowbreak SymmetricNash/} ($11$ submodules, $15{,}515$ lines, summarized in Table~\ref{tab:lean_modules}): pure Lean~4.36.0 standard library, zero Mathlib, zero \texttt{sorry} or \texttt{native\_decide}, audited via \texttt{\#print axioms} to depend solely on \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}. Continuous Lebesgue/Riemann calculus (Sections~\ref{sec:framework}--\ref{sec:closedform}) and the Turing-machine bit-complexity accounting of Theorem~\ref{thm:polytime}(2) remain proved analytically in the text.
 \end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{Inventory of the pure-stdlib Lean~4.36.0 formalization (\texttt{lean/SymmetricNash/}, $15{,}515$ total lines including the $18$-line root module \texttt{SymmetricNash.lean}).}\label{tab:lean_modules}
+\smallskip
+{\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lrl@{}}
+\toprule
+Module & Lines & Principal Kernel-Verified Results \\
+\midrule
+\texttt{FinSum.lean} & $239$ & Finite sums, Cauchy--Schwarz, weighted-min bounds over $\Q$ \\
+\texttt{SignedIBP.lean} & $369$ & Signed IBP telescoping and H\"older residual transfer \\
+\texttt{KernelOpt.lean} & $316$ & Theorem~\ref{thm:kernel_opt}: discrete global kernel optimality \& uniqueness \\
+\texttt{KernelClosure.lean} & $626$ & Theorem~\ref{thm:ibp}: discrete scalar kernel reduction \& closure \\
+\texttt{ClosedFormCert.lean} & $1{,}149$ & Theorem~\ref{thm:cf}: \texttt{closed\_form\_lt\_fifth} over any ordered field \\
+\texttt{Poly.lean} & $2{,}935$ & Univariate/bivariate polynomials, Bernstein basis, exact integration \\
+\texttt{PolyProfileCert.lean} & $2{,}748$ & Table~\ref{tab:poly_coeffs}, $10$ Bernstein checks, \texttt{c\_poly\_cert\_lt\_ub}, sandwich~\eqref{eq:prefix_sandwich} \\
+\texttt{ActiveSetSweep.lean} & $1{,}595$ & Appendix~\ref{app:sweep}: \texttt{activeSetSweep\_spec} (KKT, strict slope, $R \le 2n - 1$) \\
+\texttt{SmoothedFW.lean} & $3{,}085$ & Generic $\ell_2$-smoothed Frank--Wolfe, grid rounding, $T = O(n/\delta^3)$ \\
+\texttt{PolyFW.lean} & $2{,}260$ & Executable \texttt{solveSymmetricNash}, \texttt{solveSymmetricNash\_lt\_fifth} \\
+\texttt{RepairCorollaries.lean} & $175$ & Lemma~\ref{lem:repair}, \texttt{unconditional\_corollaries\_c\_poly\_cert} \\
+\bottomrule
+\end{tabular}
+}
+\end{table}

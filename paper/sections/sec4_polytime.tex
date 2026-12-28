@@ -6,21 +6,48 @@ Theorem~\ref{thm:cf} guarantees regret strictly below $1/5$ at any exact Clarke 
   \item \emph{Nonsmoothness without $t$-discretization or IBP jump errors:} directly minimizing the nonsmooth potential $\Phi_P$ via cutting-plane or bundle methods mixes subgradients from different query points $q_j \neq p$, breaking exact integration by parts and forcing heavy inner convex solvers.
   \item \emph{Exact rational bit-length control:} iterative optimization in exact rational arithmetic must avoid denominator blow-up across iterations while avoiding black-box ellipsoid or convex-QP subroutines.
 \end{enumerate}
-We resolve all three simultaneously by pairing a Bernstein-certified exact rational $C^1$ quadratic spline with $\ell_2$-smoothing of $M_t(p)$ and grid-rounded exact-rational Frank--Wolfe. All algorithmic constants remain local to this section, and the complete exact-rational proof of Lemmas~\ref{lem:smoothed_closure}--\ref{lem:fw_smooth_descent} and Theorem~\ref{thm:polytime} is kernel-verified in pure-stdlib Lean~4 (\texttt{lean/SymmetricNash/SmoothedFW.lean}).
+We resolve all three simultaneously by pairing a self-contained three-piece exact rational polynomial profile (only $24$ explicit rational coefficients) with uniform-grid prefix hedging, $\ell_2$-smoothing of $M_t(p)$, and grid-rounded exact-rational Frank--Wolfe~\cite{frank1956algorithm}. All algorithmic constants remain local to this section, and the entire unconditional proof---including the solver \texttt{solveSymmetricNash}, the active-set sweep, the 24-coefficient polynomial certificate, and the strict $< 1/5$ bound---is kernel-verified end-to-end in pure-stdlib Lean~4 (\texttt{lean/\allowbreak SymmetricNash/\allowbreak PolyFW.lean}).
 
-\subsection{Exact Rational $C^1$ Profile and $\ell_2$-Smoothed Active-Set Oracle}\label{sec:oracle}
+\subsection{Three-Piece Exact Rational Polynomial Profile and $\ell_2$-Smoothed Active-Set Oracle}\label{sec:oracle}
 
-We replace~\eqref{eq:three_piece} with an exact rational $C^1$ piecewise-quadratic profile on $64$ rational knots $0 = \hat t_0 < \hat t_1 < \cdots < \hat t_{64} = 1$ (denominator $10^6$). Interpolating exact positive rational nodal values $w(\hat t_a) > 0$ gives a continuous piecewise-linear density $w : [0, 1] \to \Q_{>0}$ and the $C^1$ piecewise-quadratic survival profile $P(t) := P(1) + \int_t^1 w(r)\dd r$. We pair $P$ with $24$ continuous piecewise-linear probability densities $\lambda_1, \dots, \lambda_{24} : [0, 1] \to \R_{\ge 0}$ on the same knots and exact rational weights $y_1, \dots, y_{24} \ge 0$ (recorded verbatim in Appendix~\ref{app:cert} and \texttt{verify/rational\_profile\_cert.json}). Zero-float biquadratic Bernstein subdivision (depth $5$ across all $64 \times 64$ knot cells) certifies:
+We replace~\eqref{eq:three_piece} with a three-piece exact rational polynomial survival profile $P : [0, 1] \to \Q_{>0}$ on the same three intervals $J_1 := [0, 1/2]$, $J_2 := [1/2, 7/8]$, and $J_3 := [7/8, 1]$ (with hazard target $\gamma_0 := 20/17$ and knot $t_1 := 7/8$). Writing $P(s) = P_r(z_r(s))$ in the local coordinate $z_r(s) := (s - a_r)/L_r \in [0, 1]$ on $J_r = [a_r, b_r]$ ($L_1 = 1/2, L_2 = 3/8, L_3 = 1/8$), the three pieces $P_1, P_2, P_3$ have degrees $6, 7, 8$, respectively---a total of $7 + 8 + 9 = 24$ explicit rational coefficients tabulated verbatim in Appendix~\ref{app:cert} (Table~\ref{tab:poly_coeffs})---with piecewise-polynomial density $w_r(s) := -P_r'(z_r(s))/L_r$. Direct exact rational arithmetic and $10$ elementary one-dimensional Bernstein positivity checks on $J_1, J_2, J_3$ (subdivision counts $K_1 = 2, K_2 = 4, K_3 = 8$; zero 2D subdivision and zero external data files; Appendix~\ref{app:cert}) certify:
 \begin{gather}
   P(0) = 1, \qquad \int_0^1 P(t)\dd t = \frac{1}{2}, \qquad
-  P(1) \approx 0.08983, \qquad
-  w_{\min} := \min_{t \in [0,1]} w(t) = 0.31195481 > 0, \label{eq:cert_params}\\
-  Y_{\mathrm{rat}} := \sum_{m=1}^{24} y_m = 0.15990484, \qquad
-  W_{\mathrm{rat}}(s, t) := \sum_{m=1}^{24} y_m \lambda_m(s)\lambda_m(t), \nonumber\\
-  \iint_{[0,1]^2} \bigl(K_P(s, t) - W_{\mathrm{rat}}(s, t)\bigr)_+ \dd s \dd t \;\le\; I_{\mathrm{ub}} \;\le\; 0.072044143500, \nonumber\\
-  c_{\mathrm{exact}} := \frac{Y_{\mathrm{rat}} + I_{\mathrm{ub}}}{1 + Y_{\mathrm{rat}}} \;\le\; 0.199972424893 \;<\; \frac{1}{5}, \label{eq:cert_bound}
+  P \text{ is } C^1 \text{ at } \tfrac{1}{2} \text{ and } C^0 \text{ at } \tfrac{7}{8}, \nonumber\\
+  w_1(\tfrac{1}{2}) = 2\gamma_0 P_1(\tfrac{1}{2}), \qquad
+  P(1) = \frac{46582093}{427000000} \approx 0.10909 > 0, \qquad
+  w(t) > 0 \text{ on } [0, 1], \label{eq:cert_params}
 \end{gather}
-with strict margin $\frac{1}{5} - c_{\mathrm{exact}} > 2.7575\times 10^{-5}$. Notice also that the Stieltjes measure $-\dd P(t) = w(t)\dd t + P(1)\delta_1$ is a probability measure on $[0, 1]$ with total mass $P(0) = 1$ and first moment $P(1) + \int_0^1 t\,w(t)\dd t = \int_0^1 P(t)\dd t = \frac{1}{2}$.
+together with the exact hazard envelopes on $[0, 1]$ ($\gamma_{\mathrm{lo}} := \frac{117643}{100000}$, $\gamma_{\mathrm{hi}} := \frac{117661}{100000}$, $\beta_Q := \frac{9127}{50000}$, $t_{\mathrm{hi}} := \frac{\beta_Q}{\gamma_{\mathrm{lo}} + \beta_Q} = \frac{18254}{135897}$):
+\begin{equation}\label{eq:poly_hazard_envelopes}
+  \begin{aligned}
+    &\text{on } J_1: &\quad &\gamma_{\mathrm{lo}} P_1(s) \le w_1(s)(1-s) \le \gamma_0 P_1(s) \;\text{ and }\; \frac{\dd}{\dd s}\bigl(s w_1(s)\bigr) \ge 0, \\
+    &\text{on } J_2: &\quad &\gamma_0 P_2(s) \le w_2(s) s \le \gamma_{\mathrm{hi}} P_2(s) \;\text{ and }\; w_2(s)(1-s) \le \gamma_0 P_2(s), \\
+    &\text{on } J_3: &\quad &\gamma_0 P_3(s) \le w_3(s) s \;\text{ and }\; w_3(s)(1-s) \le \beta_Q P_3(s) \le \gamma_0 P_3(s).
+  \end{aligned}
+\end{equation}
+From~\eqref{eq:poly_hazard_envelopes}, $K_P(s, t) \le 0$ everywhere on $[0, 1] \times [1/2, 1]$, while on $[0, 1/2]$ the continuous prefix hazard gap $g(t) := \gamma_0 - \frac{t w_1(t)}{P_1(t)}$ is non-increasing with $g(0) = \gamma_0$ and $g(1/2) = 0$. Setting $Z_1(t) := \int_0^t P_1(u)\dd u$ ($Z_1(0) = 0$, $Z_1(t) > 0$ on $(0, 1/2]$) and $Y_{\mathrm{poly}} := \int_0^{1/2} 4 Z_1(s)(\gamma_0 P_1(s) - s w_1(s))\dd s$, exact polynomial majorant integration across the three positive regions $J_1 \times J_1$, $J_2 \times J_1$, and $J_3 \times J_1$ (Appendix~\ref{app:cert}) yields exact rational constants
+\begin{gather}
+  Y_{\mathrm{poly}} \approx 0.159541766064, \qquad
+  I_{\mathrm{ub}} = I_{11} + I_{21,\mathrm{main}} + I_{21,\mathrm{sliver}} + I_{31} \approx 0.072333082095, \nonumber\\
+  c_{\mathrm{poly}} \;:=\; \frac{Y_{\mathrm{poly}} + I_{\mathrm{ub}}}{1 + Y_{\mathrm{poly}}}
+  \;=\; 0.199971104918\ldots \;<\; \frac{19997111}{100000000} \;<\; \frac{1}{5}, \label{eq:cert_bound}
+\end{gather}
+with strict margin $\frac{1}{5} - c_{\mathrm{poly}} > 2.8895\times 10^{-5}$. As before, the Stieltjes measure $-\dd P(t) = w(t)\dd t + P(1)\delta_1$ is a probability measure on $[0, 1]$ with total mass $P(0) = 1$ and first moment $P(1) + \int_0^1 t\,w(t)\dd t = \int_0^1 P(t)\dd t = \frac{1}{2}$.
+
+\paragraph{Uniform-grid prefix hedging.}
+For any integer $K \ge 1$, discretize $[0, 1/2]$ uniformly by $\alpha_k := \frac{k}{2K}$ ($k = 0, 1, \dots, K$) and define the nonnegative discrete prefix weights
+\[
+  y_k \;:=\; 2 Z_1(\alpha_k)^2\bigl(g(\alpha_k) - g(\alpha_{k+1})\bigr) \;\ge\; 0
+  \qquad (k = 0, \dots, K - 1;\; y_0 = 0),
+\]
+with discrete prefix kernel $W_K(s, t) := \sum_{k=1}^{K-1} 2(g(\alpha_k) - g(\alpha_{k+1}))\, P_1(s) P_1(t)\, \mathbf{1}_{\max(s,t) \le \alpha_k}$ and total weight $Y_{\mathrm{disc}}(K) := \sum_{k=0}^{K-1} y_k$. By Abel summation (Appendix~\ref{app:cert}), $W_K(s, t) = 2 P_1(s) P_1(t) g(\alpha_{m+1})$ whenever $\max(s, t) \in (\alpha_m, \alpha_{m+1}]$, while the upper shell sum $Y_{\mathrm{upper}}(K) := \sum_{m=0}^{K-1} 2(Z_1(\alpha_{m+1})^2 - Z_1(\alpha_m)^2) g(\alpha_m)$ satisfies the exact sandwich
+\begin{gather}
+  0 \;\le\; Y_{\mathrm{disc}}(K) \;\le\; Y_{\mathrm{poly}} \;\le\; Y_{\mathrm{upper}}(K),
+  \qquad
+  Y_{\mathrm{upper}}(K) - Y_{\mathrm{disc}}(K) \;\le\; \frac{\gamma_0}{K}, \nonumber\\
+  \frac{Y_{\mathrm{upper}}(K) + I_{\mathrm{ub}}}{1 + Y_{\mathrm{disc}}(K)} \;\le\; c_{\mathrm{poly}} + \frac{\gamma_0}{K}. \label{eq:prefix_sandwich}
+\end{gather}
 
 \paragraph{$\ell_2$-smoothed potential with Stieltjes boundary atom.}
 For any smoothing parameter $\eta \in \Q_{>0}$, replace the hard support function $M_t(p) = \max_{u\in\Delta_n} u^\top R_t p$ by its $\ell_2$-regularized counterpart
@@ -45,38 +72,40 @@ By Danskin's theorem (from uniqueness of $u_\eta(t; p)$), $f_P^{(\eta)}$ is cont
 \end{equation}
 and $\nabla\Phi_P^{(\eta)}(p) = \nabla f_P^{(\eta)}(p) - Sp$.
 
-Crucially, even after $\ell_2$-smoothing, the entire curve $t \mapsto u_\eta(t; p)$ over $t \in [0, 1]$ is exact piecewise affine with at most $2n - 1$ pieces and exact polynomial integrals computable by $3$-point Simpson's rule with zero $t$-discretization error.
+Crucially, even after $\ell_2$-smoothing, the entire curve $t \mapsto u_\eta(t; p)$ over $t \in [0, 1]$ is exact piecewise affine with at most $2n - 1$ pieces, and every integral against our three-piece polynomial profile evaluates in closed form via exact rational monomial antiderivatives with zero $t$-discretization error.
 
 \begin{lemma}[Exact Piecewise-Affine Path and Active-Set Oracle]\label{lem:smooth_path}
 Let $A \in ([0,1]\cap\Q)^{n\times n}$ have binary encoding length $L_A$, let $\eta \in \Q_{>0}$, and let $p \in \Delta_n \cap (1/N_{\mathrm{grid}})\mathbb{Z}^n$ be a rational grid strategy. Write $a_i(t) := \eta (R_t p)_i = \alpha_i - \beta_i t$, where $\alpha_i := \eta(Ap)_i$ and $\beta_i := 2\eta(Sp)_i$. Then:
 \begin{enumerate}
   \item The unique simplex-projection multiplier $\tau(t)$ solving $\sum_{i=1}^n (a_i(t) - \tau(t))_+ = 1$ (so $u_\eta(t; p)_i = (a_i(t) - \tau(t))_+$) is \emph{convex} and piecewise linear on $[0, 1]$. Consequently, each coordinate $i \in [n]$ is strictly active on a single interval $\{t \in [0, 1] : a_i(t) > \tau(t)\}$, so $u_\eta(\cdot; p)$ is continuous and piecewise affine with at most $2n - 2$ interior breakpoints ($R \le 2n - 1$ pieces).
   \item The exact breakpoint partition $0 = \tau_0 < \tau_1 < \cdots < \tau_R = 1$ and active sets $S_0, \dots, S_{R-1} \subseteq [n]$ are computable in $O(n^2\log n)$ exact rational operations, and each breakpoint $\tau_r$ and value $u_\eta(\tau_r; p)$ has bit-length $O(L_A + \log(\eta N_{\mathrm{grid}} n))$ (independent of $r$).
-  \item Merging $\{\tau_r\}_{r=0}^R$ with the $64$ profile knots yields a common partition $0 = c_0 < c_1 < \cdots < c_N = 1$ ($N \le 2n + 63$) on which $M_t^{(\eta)}(p)$ is quadratic in $t$, while $w(t)M_t^{(\eta)}(p)$, $2P(t)u_\eta(t; p)$, $w(t)R_t^\top u_\eta(t; p)$, and $\lambda_m(t)u_\eta(t; p)$ are polynomials of degree at most $3$. Applying $3$-point Simpson's rule cell-by-cell evaluates exact rational values of $\Phi_P^{(\eta)}(p)$, $\nabla\Phi_P^{(\eta)}(p)$,
+  \item Clipping $\{\tau_r\}_{r=0}^R$ to the three profile intervals $J_1, J_2, J_3$ yields at most $N \le 2n + 1$ merged cells on which $M_t^{(\eta)}(p)$ is quadratic in $t$, while $w(t)M_t^{(\eta)}(p)$, $2P(t)u_\eta(t; p)$, and $w(t)R_t^\top u_\eta(t; p)$ are exact polynomials of degree at most $9$. Evaluating exact monomial antiderivatives cell-by-cell yields exact rational values of $\Phi_P^{(\eta)}(p)$, $\nabla\Phi_P^{(\eta)}(p)$, and
   \[
-    q_P^{(\eta)} \;:=\; \int_0^1 2 P(t)\, u_\eta(t; p) \dd t \;\in\; \Delta_n,
-    \qquad
-    q_m \;:=\; \int_0^1 \lambda_m(t)\, u_\eta(t; p) \dd t \;\in\; \Delta_n
-    \quad (m = 1, \dots, 24)
+    q_P^{(\eta)} \;:=\; \int_0^1 2 P(t)\, u_\eta(t; p) \dd t \;\in\; \Delta_n
   \]
-  in $O(n^2)$ rational operations with zero $t$-discretization error and bit-length $O(L_A + \log(\eta N_{\mathrm{grid}} n))$.
+  in $O(n^2)$ rational operations with zero $t$-discretization error and bit-length $O(L_A + \log(\eta N_{\mathrm{grid}} n))$. Furthermore, for any $K \ge 1$, refining $J_1 = [0, 1/2]$ at the uniform knots $\alpha_k = k/(2K)$ computes all $K - 1$ prefix strategies
+  \[
+    q_{\alpha_k} \;:=\; \frac{1}{Z_1(\alpha_k)}\int_0^{\alpha_k} P_1(t)\, u_\eta(t; p) \dd t \;\in\; \Delta_n
+    \qquad (k = 1, \dots, K - 1)
+  \]
+  incrementally in $O(n(n + K))$ exact rational operations with bit-length $O(L_A + \log(\eta N_{\mathrm{grid}} n K))$.
 \end{enumerate}
 \end{lemma}
 
 \begin{proof}
 (1) Define $F(t, \tau) := \sum_{i=1}^n (a_i(t) - \tau)_+$. Because each term $(t, \tau) \mapsto (\alpha_i - \beta_i t - \tau)_+$ is jointly convex in $(t, \tau)$, $F$ is jointly convex and its sublevel set $\{(t, \tau) : F(t, \tau) \le 1\}$ is convex. Since $\tau \mapsto F(t, \tau)$ is strictly decreasing wherever $F > 0$ and $F(t, \tau(t)) = 1$, we have $\{(t, \tau) : F(t, \tau) \le 1\} = \{(t, \tau) : \tau \ge \tau(t)\}$, which is the epigraph of $\tau$; hence $\tau$ is convex. For each $i \in [n]$, $\phi_i(t) := \tau(t) - a_i(t)$ is therefore convex, so $\{t \in [0, 1] : a_i(t) > \tau(t)\} = \{t \in [0, 1] : \phi_i(t) < 0\}$ is a single (possibly empty) interval $I_i \subseteq [0, 1]$. Every interior active-set change in $(0, 1)$ occurs at a left endpoint of some $I_i$ with $0 \notin I_i$ or a right endpoint of some $I_i$ with $1 \notin I_i$. Because $\sum_{i \in S(t)} (a_i(t) - \tau(t)) = 1$ forces $|S(0)| \ge 1$ and $|S(1)| \ge 1$, at most $n - 1$ coordinates can enter and at most $n - 1$ can leave in $(0, 1)$, giving at most $2n - 2$ interior breakpoints ($R \le 2n - 1$ pieces). On any piece where the active set $S$ is constant, $\tau(t) = \frac{1}{|S|}(\sum_{j \in S} a_j(t) - 1)$ and $u_\eta(t; p)_i = \mathbf{1}_{i \in S}(a_i(t) - \tau(t))$ are affine in $t$.
 
-(2) The explicit $O(n^2\log n)$ exact-rational active-set sweep (with exact tie resolution via right derivatives) and non-compounding bit-length analysis are given in Appendix~\ref{app:sweep}.
+(2) The explicit $O(n^2\log n)$ exact-rational active-set sweep (with exact tie resolution via right derivatives, strict slope monotonicity under arbitrary simultaneous degeneracies, and bit-length bounds without compounding) is proved in Appendix~\ref{app:sweep} and verified in \texttt{ActiveSetSweep.lean}.
 
-(3) On each merged cell $[c_k, c_{k+1}]$, $u_\eta(t; p)$ is affine (degree $\le 1$), $w$ and each $\lambda_m$ are affine (degree $\le 1$), $P$ is quadratic (degree $\le 2$), and $R_t p$ is affine (degree $\le 1$). Thus $M_t^{(\eta)}(p) = u_\eta(t; p)^\top R_t p - \frac{1}{2\eta}\|u_\eta(t; p)\|_2^2$ has degree $\le 2$, so $w(t)M_t^{(\eta)}(p)$, $2P(t)u_\eta(t; p)$, $w(t)R_t^\top u_\eta(t; p)$, and $\lambda_m(t)u_\eta(t; p)$ all have degree $\le 3$. Because $3$-point Simpson's rule $\frac{h}{6}(F(0) + 4F(h/2) + F(h))$ is algebraically exact for every polynomial of degree at most $3$, summing across the $N \le 2n + 63$ cells evaluates $q_P^{(\eta)}$ and $q_1, \dots, q_{24}$ in $O(n N) = O(n^2)$ operations (absorbing the fixed constants $64$ and $24$), and evaluates $g_{\mathrm{int}}(p) = A^\top \int_0^1 w(t)(1-t) u_\eta(t; p)\dd t - A \int_0^1 w(t) t\, u_\eta(t; p)\dd t$ via two matrix-vector multiplies in $O(n^2)$ operations.
+(3) On each merged cell $[a, b] \subseteq J_r$, $u_\eta(t; p) = c_0 + c_1 t$ is affine (degree $\le 1$), $P_r$ has degree at most $8$, $w_r$ has degree at most $7$, and $R_t p$ is affine (degree $\le 1$). Thus $M_t^{(\eta)}(p) = u_\eta(t; p)^\top R_t p - \frac{1}{2\eta}\|u_\eta(t; p)\|_2^2$ has degree $\le 2$, while $w_r M_t^{(\eta)}$, $2P_r u_\eta$, $w_r(1-t) u_\eta$, and $w_r t u_\eta$ all have fixed degree $D \le 9$. For any scalar polynomial $F(t) = \sum_{d=0}^D f_d t^d$, the exact antiderivative $\int_a^b F(t)\dd t = \sum_{d=0}^D \frac{f_d}{d+1}(b^{d+1} - a^{d+1})$ evaluates in $O(1)$ exact rational operations and multiplies endpoint bit-lengths by at most $D + 1 \le 10$. Summing over the $N \le 2n + 1$ cells computes $v_1 := \int_0^1 w(t)(1-t) u_\eta(t; p)\dd t$, $v_2 := \int_0^1 w(t) t u_\eta(t; p)\dd t$, and $q_P^{(\eta)}$ in $O(nN) = O(n^2)$ operations, after which $g_{\mathrm{int}}(p) = A^\top v_1 - A v_2$ takes two matrix-vector products ($O(n^2)$). Likewise, merging the Piece-1 breakpoints with $\{\alpha_k\}_{k=0}^K$ produces at most $2n + K - 1$ subsegments; accumulating bucket integrals $U_j := \int_{\alpha_j}^{\alpha_{j+1}} P_1(t) u_\eta(t; p)\dd t$ and taking cumulative sums $\sum_{j=0}^{k-1} U_j / Z_1(\alpha_k)$ computes all $K - 1$ prefix strategies in $O(n(n + K))$ exact rational operations.
 \end{proof}
 
 \subsection{Exact Smoothed Integration by Parts and Hedged Closure}\label{sec:smoothed_ibp}
 
-Because $u_\eta(\cdot; p)$ is the exact continuous optimizer at $p$ itself, integration by parts holds as an exact algebraic identity with zero interior jump defect, and the Stieltjes endpoint atom drops out with the favorable sign.
+Because $u_\eta(\cdot; p)$ is the exact continuous optimizer at $p$ itself, integration by parts holds as an exact polynomial identity with zero interior jump defect, and the Stieltjes endpoint atom drops out with the favorable sign.
 
 \begin{lemma}[Exact Smoothed IBP and Hedged Closure]\label{lem:smoothed_closure}
-For any $p \in \Delta_n$ and $\eta > 0$, let $q_P^{(\eta)}$ and $q_1, \dots, q_{24}$ be as in Lemma~\ref{lem:smooth_path}(3), and define the Frank--Wolfe duality gap
+For any $p \in \Delta_n$, $\eta > 0$, and integer $K \ge 1$, let $q_P^{(\eta)}$ and $q_{\alpha_1}, \dots, q_{\alpha_{K-1}}$ be as in Lemma~\ref{lem:smooth_path}(3), and define the Frank--Wolfe duality gap
 \[
   G_\eta(p) \;:=\; \max_{q \in \Delta_n} \bigl\langle \nabla\Phi_P^{(\eta)}(p),\, p - q \bigr\rangle
   \;=\; \bigl\langle \nabla\Phi_P^{(\eta)}(p),\, p \bigr\rangle - \min_{i \in [n]} \bigl(\nabla\Phi_P^{(\eta)}(p)\bigr)_i \;\ge\; 0.
@@ -87,8 +116,9 @@ Then:
   \item \textbf{Boundary-atom nonpositivity:} $\langle g_{\mathrm{atom}}(p),\, q_P^{(\eta)} \rangle = -P(1)\,(q_P^{(\eta)})^\top A\, u_\eta(1; p) \le 0$.
   \item \textbf{Hedged regret closure:}
   \begin{equation}\label{eq:smoothed_reg_cert}
-    \min\!\Bigl(\Reg(p),\; \min_{m=1,\dots,24} \Reg(q_m)\Bigr)
-    \;\le\; c_{\mathrm{exact}} + \frac{G_\eta(p) + \frac{1}{2\eta}}{1 + Y_{\mathrm{rat}}}.
+    \min\!\Bigl(\Reg(p),\; \min_{1 \le k < K} \Reg(q_{\alpha_k})\Bigr)
+    \;\le\; c_{\mathrm{poly}} + \frac{\gamma_0}{K} + \frac{G_\eta(p) + \frac{1}{2\eta}}{1 + Y_{\mathrm{disc}}(K)}
+    \;\le\; c_{\mathrm{poly}} + \frac{\gamma_0}{K} + G_\eta(p) + \frac{1}{2\eta}.
   \end{equation}
 \end{enumerate}
 \end{lemma}
@@ -100,7 +130,7 @@ Then:
   \;=\; \left(\frac{\dd}{\dd t} u_\eta(t; p)\right)^{\!\top}\!\left(R_t p - \frac{1}{\eta}u_\eta(t; p)\right) + u_\eta(t; p)^\top \left(\frac{\dd}{\dd t} R_t p\right)
   \;=\; -2(Sp)^\top u_\eta(t; p).
 \]
-Since $t \mapsto M_t^{(\eta)}(p)$ is continuous on $[0, 1]$ and quadratic on each merged cell $[c_k, c_{k+1}]$, integrating $\int_0^1 (-P'(t)) M_t^{(\eta)}(p)\dd t$ by parts cell-by-cell and telescoping gives
+Since $t \mapsto P(t)$ and $t \mapsto M_t^{(\eta)}(p)$ are continuous on $[0, 1]$ and polynomial on each merged cell $[a, b] \subseteq J_r$, integrating $\int_0^1 (-P'(t)) M_t^{(\eta)}(p)\dd t$ by parts cell-by-cell and telescoping gives
 \[
   \int_0^1 w(t)\, M_t^{(\eta)}(p) \dd t
   \;=\; P(0) M_0^{(\eta)}(p) - P(1) M_1^{(\eta)}(p) - \int_0^1 2 P(t)\,(Sp)^\top u_\eta(t; p)\dd t.
@@ -117,13 +147,18 @@ Adding $P(1) M_1^{(\eta)}(p)$ to both sides and using $P(0) = 1$ gives $f_P^{(\e
   &\;\le\; \bigl\langle \nabla f_P^{(\eta)}(p) - Sp,\, p - q_P^{(\eta)}\bigr\rangle + \bigl\langle \nabla f_P^{(\eta)}(p),\, q_P^{(\eta)}\bigr\rangle + \frac{1}{2\eta} \\
   &\;\le\; G_\eta(p) + \bigl\langle g_{\mathrm{int}}(p),\, q_P^{(\eta)}\bigr\rangle + \frac{1}{2\eta}.
 \end{align*}
-Because $u_\eta(s; p)^\top A u_\eta(t; p) \in [0, 1]$, expanding $\langle g_{\mathrm{int}}(p), q_P^{(\eta)}\rangle$ exactly as in Theorem~\ref{thm:ibp}(2) and summing $\Reg(q_m) \le 1 - q_m^\top A q_m$ with weights $y_m$ gives
-\begin{align*}
-  \bigl\langle g_{\mathrm{int}}(p),\, q_P^{(\eta)}\bigr\rangle + \sum_{m=1}^{24} y_m\,\Reg(q_m)
-  &\;\le\; Y_{\mathrm{rat}} + \iint_{[0,1]^2} \bigl(K_P(s, t) - W_{\mathrm{rat}}(s, t)\bigr)\,\bigl(u_\eta(s; p)^\top A u_\eta(t; p)\bigr)\dd s \dd t \\
-  &\;\le\; Y_{\mathrm{rat}} + I_{\mathrm{ub}}.
-\end{align*}
-Adding the two inequalities and dividing by $1 + Y_{\mathrm{rat}}$ yields~\eqref{eq:smoothed_reg_cert}.
+Expanding $\langle g_{\mathrm{int}}(p), q_P^{(\eta)}\rangle$ as a $9$-block bivariate polynomial integral over $(J_1 \cup J_2 \cup J_3)^2$ with $B(s, t) := u_\eta(s; p)^\top A u_\eta(t; p) \in [0, 1]$, and subtracting $\sum_{k=1}^{K-1} y_k (q_{\alpha_k}^\top A q_{\alpha_k}) = \iint_{J_1^2} W_K(s, t) B(s, t)\dd s\dd t$, the master bilinear kernel bound (Appendix~\ref{app:cert}) yields
+\[
+  \bigl\langle g_{\mathrm{int}}(p),\, q_P^{(\eta)}\bigr\rangle - \sum_{k=1}^{K-1} y_k\, q_{\alpha_k}^\top A q_{\alpha_k}
+  \;\le\; I_{\mathrm{ub}} + \bigl(Y_{\mathrm{upper}}(K) - Y_{\mathrm{disc}}(K)\bigr).
+\]
+Using $\Reg(q_{\alpha_k}) \le 1 - q_{\alpha_k}^\top A q_{\alpha_k}$ and $y_k \ge 0$, letting $r_{\min} := \min(\Reg(p), \min_{1 \le k < K}\Reg(q_{\alpha_k}))$, we obtain
+\[
+  \bigl(1 + Y_{\mathrm{disc}}(K)\bigr) r_{\min}
+  \;\le\; \Reg(p) + \sum_{k=1}^{K-1} y_k\,\Reg(q_{\alpha_k})
+  \;\le\; Y_{\mathrm{upper}}(K) + I_{\mathrm{ub}} + G_\eta(p) + \frac{1}{2\eta}.
+\]
+Dividing by $1 + Y_{\mathrm{disc}}(K) \ge 1$ and applying~\eqref{eq:prefix_sandwich} gives~\eqref{eq:smoothed_reg_cert}.
 \end{proof}
 
 \subsection{$\ell_1$-Smoothness and Grid-Rounded Frank--Wolfe Descent}\label{sec:fw}
@@ -171,20 +206,20 @@ Applying~(1) and~\eqref{eq:L1_smooth} at $(z, p^+)$ gives $\Phi_P^{(\eta)}(p^+) 
 \end{proof}
 
 \begin{algorithm}[t]
-\caption{Deterministic Exact-Rational $\ell_2$-Smoothed Frank--Wolfe Solver}\label{alg:smoothed_fw}
+\caption{Deterministic Exact-Rational $\ell_2$-Smoothed Frank--Wolfe Solver (\texttt{polyFWSolve})}\label{alg:smoothed_fw}
 \begin{algorithmic}[1]
-\Require Rational matrix $A \in ([0,1]\cap\Q)^{n\times n}$, target slack $\delta \in (0, 1)\cap\Q$, certified rational profile $(P, w, \{\lambda_m, y_m\}_{m=1}^{24})$ from~\eqref{eq:cert_params}--\eqref{eq:cert_bound}.
+\Require Rational matrix $A \in ([0,1]\cap\Q)^{n\times n}$, target slack $\delta \in (0, 1)\cap\Q$, 24-coefficient three-piece rational polynomial profile $P$ from~\eqref{eq:cert_params}--\eqref{eq:cert_bound} (Table~\ref{tab:poly_coeffs}).
 \State Replace $\delta \gets 2^{-\lceil \log_2(1/\delta)\rceil}$ (preserving $\delta/2 < \delta_{\mathrm{new}} \le \delta$ with $O(\log(1/\delta))$ bit-length).
-\State Set $\delta_{\mathrm{fw}} \gets \frac{1 + Y_{\mathrm{rat}}}{2}\delta$, $\eta \gets \frac{1}{(1 + Y_{\mathrm{rat}})\delta}$, $L_1 \gets \frac{\eta n}{4} + \frac{1}{2}$, $N_{\mathrm{grid}} \gets \bigl\lceil \frac{48\, n\, L_1}{\delta_{\mathrm{fw}}^2} \bigr\rceil$, and $T \gets \bigl\lfloor \frac{16 L_1(\frac{3}{2} + \frac{1}{2\eta})}{\delta_{\mathrm{fw}}^2} \bigr\rfloor + 1$.
-\State Initialize $p^{(0)} \gets \mathrm{round}_{N_{\mathrm{grid}}}(\frac{1}{n}\one) \in \Delta_n$, $p_{\mathrm{best}} \gets p^{(0)}$.
+\State Set $\delta_{\mathrm{fw}} \gets \delta / 3$, $\eta \gets \frac{3}{2\delta}$, $K \gets \lceil 3\gamma_0 / \delta \rceil$ ($\gamma_0 = 20/17$), $L_1 \gets \frac{\eta n}{4} + \frac{1}{2}$, $N_{\mathrm{grid}} \gets \bigl\lceil \frac{48\, n\, L_1}{\delta_{\mathrm{fw}}^2} \bigr\rceil$, and $T \gets \bigl\lfloor \frac{16 L_1(\frac{3}{2} + \frac{1}{2\eta})}{\delta_{\mathrm{fw}}^2} \bigr\rfloor + 1$.
+\State Initialize $p^{(0)} \gets \mathrm{round}_{N_{\mathrm{grid}}}(\frac{1}{n}\one) \in \Delta_n$, $p^* \gets p^{(0)}$.
 \For{$k = 0, 1, \dots, T - 1$}
-  \State Trace the exact piecewise-affine trajectory $u_\eta(\cdot; p^{(k)})$ and compute exact rational $\nabla\Phi_P^{(\eta)}(p^{(k)})$ and hedging candidates $q_1^{(k)}, \dots, q_{24}^{(k)}$ via Lemma~\ref{lem:smooth_path}.
-  \State Update $p_{\mathrm{best}}$ to a minimum-regret strategy among $\{p_{\mathrm{best}},\, p^{(k)},\, q_1^{(k)}, \dots, q_{24}^{(k)}\}$.
+  \State Trace the exact piecewise-affine trajectory $u_\eta(\cdot; p^{(k)})$ and compute exact rational $\nabla\Phi_P^{(\eta)}(p^{(k)})$ over the three intervals $J_1, J_2, J_3$ via Lemma~\ref{lem:smooth_path}.
   \State Choose $i^* \in \arg\min_{i \in [n]} (\nabla\Phi_P^{(\eta)}(p^{(k)}))_i$ and set $G \gets \langle \nabla\Phi_P^{(\eta)}(p^{(k)}),\, p^{(k)} - e_{i^*}\rangle$.
-  \If{$G < \delta_{\mathrm{fw}}$} \textbf{break} \EndIf
+  \If{$G < \delta_{\mathrm{fw}}$} $p^* \gets p^{(k)}$; \textbf{break} \EndIf
   \State Set $\gamma \gets \frac{G}{4 L_1}$, $z \gets (1 - \gamma)p^{(k)} + \gamma e_{i^*}$, and $p^{(k+1)} \gets \mathrm{round}_{N_{\mathrm{grid}}}(z) \in \Delta_n$.
 \EndFor
-\State \Return $p_{\mathrm{best}}$.
+\State At $p^*$, compute the $K - 1$ uniform-grid prefix strategies $q_{\alpha_1}, \dots, q_{\alpha_{K-1}}$ via Lemma~\ref{lem:smooth_path}(3).
+\State \Return $p_{\mathrm{best}} \in \arg\min_{q \in \{p^*,\, q_{\alpha_1}, \dots, q_{\alpha_{K-1}}\}} \Reg(q)$.
 \end{algorithmic}
 \end{algorithm}
 
@@ -195,9 +230,9 @@ Let $A \in ([0,1]\cap\Q)^{n\times n}$ have binary encoding length $L_A$, and let
 \begin{enumerate}
   \item returns an exact rational symmetric strategy $p_{\mathrm{best}} \in \Delta_n$ satisfying
   \[
-    \Reg(p_{\mathrm{best}}) \;\le\; c_{\mathrm{exact}} + \delta \;\le\; 0.199972424893 + \delta
+    \Reg(p_{\mathrm{best}}) \;<\; c_{\mathrm{poly}} + \delta \;<\; \frac{19997111}{100000000} + \delta \;=\; 0.19997111 + \delta
   \]
-  (strictly below $1/5$ whenever $0 < \delta < 2.7575\times 10^{-5}$) within at most $T = O(n / \delta^3)$ Frank--Wolfe iterations;
+  (strictly below $1/5$ whenever $0 < \delta \le 2.8895\times 10^{-5}$; in particular, fixing $\eta = 10^5$, $\delta_{\mathrm{fw}} = 10^{-5}$, and $K = 2\times 10^5$ gives a parameter-free solver with $\Reg(p_{\mathrm{best}}) < 1/5$ on every normalized symmetric game) within at most $T = O(n / \delta^3)$ Frank--Wolfe iterations;
   \item uses only elementary rational arithmetic---with no ellipsoid method, cutting-plane oracle, or quadratic-programming subroutine---performing $O\bigl(\frac{n^3 \log n}{\delta^3}\bigr)$ exact rational operations on numbers of binary encoding length $O(L_A + \log(n/\delta))$, and therefore runs in deterministic time $\mathrm{poly}(n, 1/\delta, L_A)$ in the strict Turing-machine bit model (hence deterministic $\mathrm{poly}(n, L_A)$ time for any fixed strict $< 1/5$ guarantee).
 \end{enumerate}
 \end{theorem}
@@ -207,15 +242,22 @@ Let $A \in ([0,1]\cap\Q)^{n\times n}$ have binary encoding length $L_A$, and let
 \[
   \Phi_P^{(\eta)}(p^{(T)}) \;\le\; \Phi_P^{(\eta)}(p^{(0)}) - T \cdot \frac{\delta_{\mathrm{fw}}^2}{16 L_1}.
 \]
-By Lemma~\ref{lem:fw_smooth_descent}(1), $\Phi_P^{(\eta)}(p^{(0)}) - \Phi_P^{(\eta)}(p^{(T)}) \le \frac{1}{2} - (-1 - \frac{1}{2\eta}) = \frac{3}{2} + \frac{1}{2\eta}$, which contradicts $T > \frac{16 L_1(\frac{3}{2} + \frac{1}{2\eta})}{\delta_{\mathrm{fw}}^2}$. Hence there exists an iterate $k^* < T$ with $G_\eta(p^{(k^*)}) < \delta_{\mathrm{fw}}$. At iteration $k^*$, Lemma~\ref{lem:smoothed_closure}(3) guarantees that one of $\{p^{(k^*)}, q_1^{(k^*)}, \dots, q_{24}^{(k^*)}\}$ satisfies
+By Lemma~\ref{lem:fw_smooth_descent}(1), $\Phi_P^{(\eta)}(p^{(0)}) - \Phi_P^{(\eta)}(p^{(T)}) \le \frac{1}{2} - (-1 - \frac{1}{2\eta}) = \frac{3}{2} + \frac{1}{2\eta}$, which contradicts $T > \frac{16 L_1(\frac{3}{2} + \frac{1}{2\eta})}{\delta_{\mathrm{fw}}^2}$. Hence there exists an iterate $k^* < T$ with $G_\eta(p^*) < \delta_{\mathrm{fw}}$. At $p^* = p^{(k^*)}$, Lemma~\ref{lem:smoothed_closure}(3) and our parameter split $\gamma_0/K \le \delta_{\mathrm{new}}/3$, $\delta_{\mathrm{fw}} = \delta_{\mathrm{new}}/3$, $\frac{1}{2\eta} = \delta_{\mathrm{new}}/3$ guarantee
 \[
-  \Reg(p_{\mathrm{out}}) \;\le\; c_{\mathrm{exact}} + \frac{\delta_{\mathrm{fw}} + \frac{1}{2\eta}}{1 + Y_{\mathrm{rat}}} \;=\; c_{\mathrm{exact}} + \delta_{\mathrm{new}} \;\le\; c_{\mathrm{exact}} + \delta.
+  \Reg(p_{\mathrm{best}}) \;<\; c_{\mathrm{poly}} + \frac{\gamma_0}{K} + \delta_{\mathrm{fw}} + \frac{1}{2\eta}
+  \;\le\; c_{\mathrm{poly}} + \delta_{\mathrm{new}} \;\le\; c_{\mathrm{poly}} + \delta \;<\; 0.19997111 + \delta.
 \]
-Since $\eta = \Theta(1/\delta)$, $\delta_{\mathrm{fw}} = \Theta(\delta)$, and $L_1 = \Theta(n/\delta)$, we have $T = O(n / \delta^3)$ and $N_{\mathrm{grid}} = O(n^2 / \delta^3)$.
+Since $\eta = \Theta(1/\delta)$, $\delta_{\mathrm{fw}} = \Theta(\delta)$, $K = \Theta(1/\delta)$, and $L_1 = \Theta(n/\delta)$, we have $T = O(n / \delta^3)$ and $N_{\mathrm{grid}} = O(n^2 / \delta^3)$. At the parameter-free instantiation $\eta = 10^5$, $\delta_{\mathrm{fw}} = 10^{-5}$, $K = 2\times 10^5$, the bound evaluates to $0.19997111 + \frac{20/17}{200000} + 10^{-5} + \frac{1}{200000} < 0.199992 < 1/5$.
 
-(2) Step~1 ensures $\delta_{\mathrm{new}}$ has bit-length $O(\log(1/\delta))$, so $\eta$, $\delta_{\mathrm{fw}}$, $L_1$, and $N_{\mathrm{grid}}$ all have bit-length $O(\log(n/\delta))$. Every iterate $p^{(k)}$ lies on the $(1/N_{\mathrm{grid}})\mathbb{Z}_{\ge 0}^n \cap \Delta_n$ grid, preventing denominator growth across iterations. By Lemma~\ref{lem:smooth_path}(2--3), each iteration executes $O(n^2\log n)$ exact rational operations to trace $u_\eta(\cdot; p^{(k)})$ and compute $\nabla\Phi_P^{(\eta)}(p^{(k)})$ and $q_1^{(k)}, \dots, q_{24}^{(k)}$, plus $O(n^2)$ operations to evaluate the exact regrets of the $25$ candidates and perform the grid-rounded Frank--Wolfe update; every intermediate rational number has binary encoding length $O(L_A + \log(n/\delta))$. Multiplying by $T = O(n/\delta^3)$ yields $O\bigl(\frac{n^3\log n}{\delta^3}\bigr)$ elementary rational operations and deterministic Turing-machine runtime $\mathrm{poly}(n, 1/\delta, L_A)$.
+(2) Step~1 ensures $\delta_{\mathrm{new}}$ has bit-length $O(\log(1/\delta))$, so $\eta$, $\delta_{\mathrm{fw}}$, $K$, $L_1$, and $N_{\mathrm{grid}}$ all have bit-length $O(\log(n/\delta))$. Every iterate $p^{(k)}$ lies on the $(1/N_{\mathrm{grid}})\mathbb{Z}_{\ge 0}^n \cap \Delta_n$ grid, preventing denominator growth across iterations. By Lemma~\ref{lem:smooth_path}(2--3), each of the $T = O(n/\delta^3)$ Frank--Wolfe iterations executes $O(n^2\log n)$ exact rational operations to trace $u_\eta(\cdot; p^{(k)})$ and evaluate $\nabla\Phi_P^{(\eta)}(p^{(k)})$ and the grid-rounded update, on rational numbers of bit-length $O(L_A + \log(n/\delta))$, totaling $O\bigl(\frac{n^3\log n}{\delta^3}\bigr)$ operations. The single post-loop pass at $p^*$ computes all $K - 1 = O(1/\delta)$ prefix strategies in $O(n(n + K))$ operations and evaluates their exact regrets in $O(K n^2) = O(n^2/\delta)$ operations (strictly dominated by the Frank--Wolfe loop), yielding deterministic Turing-machine runtime $\mathrm{poly}(n, 1/\delta, L_A)$.
 \end{proof}
 
-\begin{remark}[Pure-Stdlib Lean~4 Verification]
-The complete exact-rational proof chain of Lemmas~\ref{lem:smoothed_closure}--\ref{lem:fw_smooth_descent} and Theorem~\ref{thm:polytime}(1)---including non-sorting simplex grid rounding, $\ell_1$-smoothness, exact degree-$\le 3$ Simpson integration and algebraic IBP, telescoping termination, boundary-atom nonpositivity, the exact $3\times 3$-per-cell tensor-Simpson bilinear kernel identity, the biquadratic Bernstein upper bound, and end-to-end hedged regret closure (\texttt{smoothed\_fw\_end\_to\_end})---is kernel-verified in pure Lean~4.36.0 standard library (\texttt{lean/SymmetricNash/SmoothedFW.lean}, zero \texttt{sorry}, zero \texttt{native\_decide}, standard axioms only); see Appendix~\ref{app:cert} for the exact formalization boundary.
+\begin{remark}[Unconditional End-to-End Pure-Stdlib Lean~4 Verification]
+The complete algorithmic proof of Lemmas~\ref{lem:smooth_path}--\ref{lem:fw_smooth_descent} and Theorem~\ref{thm:polytime}(1)---with \emph{zero} external certificate hypotheses and \emph{zero} external trajectory assumptions---is kernel-verified end-to-end in pure Lean~4.36.0 standard library (\texttt{lean/SymmetricNash/}, zero Mathlib, zero \texttt{sorry}, zero \texttt{native\_decide}, audited via \texttt{\#print axioms} to depend solely on \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}):
+\begin{itemize}
+  \item \texttt{Poly.lean} \& \texttt{PolyProfileCert.lean} verify the 24-coefficient three-piece profile, all $10$ 1D Bernstein checks via pure-integer kernel \texttt{decide}, exact polynomial majorant integration ($c_{\mathrm{poly}} < 19997111/10^8$), the prefix discretization sandwich~\eqref{eq:prefix_sandwich}, and the $9$-block master bilinear kernel bound;
+  \item \texttt{ActiveSetSweep.lean} implements the exact rational active-set sweep \texttt{activeSetSweep} and kernel-verifies full $[0, 1]$ coverage, KKT validity on every segment, strict slope monotonicity, and the exact piece bound $R \le 2n - 1$;
+  \item \texttt{PolyFW.lean} combines these into the executable rational solver \texttt{solveSymmetricNash} and proves the unconditional theorems \texttt{solve\allowbreak Symmetric\allowbreak Nash\_\allowbreak lt\_\allowbreak fifth} (regret strictly below $1/5$ for all $n > 0$ and $A \in [0, 1]^{n\times n}$) and \texttt{exists\_\allowbreak symmetric\_\allowbreak nash\_\allowbreak lt\_\allowbreak cPolyUpper} (regret strictly below $19997111/10^8$).
+\end{itemize}
+See Appendix~\ref{app:verification} for the full module inventory and formalization scope.
 \end{remark}

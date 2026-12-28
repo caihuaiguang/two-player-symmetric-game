@@ -29,9 +29,9 @@ Let $G = (V, E)$ be any edge-uniform undirected polymatrix game with $A_{ab} \in
     \min\!\left(\tfrac{1}{D}\sum_{a \in V} d_a\,\Reg_a(p^*),\; \inf_{\alpha \in (0, 1/2]} \tfrac{1}{D}\sum_{a \in V} d_a\,\Reg_a(q_\alpha)\right)
     \le c_{\mathrm{cf}} = 0.199945616645\ldots < \tfrac{1}{5}.
   \end{equation}
-  \item \textbf{Deterministic polynomial-time algorithm:} With the certified rational profile~\eqref{eq:cert_params}--\eqref{eq:cert_bound} and $N_{\max} := \max_{a \in V} n_a$, running the block $\ell_2$-smoothed Frank--Wolfe analogue of Algorithm~\ref{alg:smoothed_fw} on $\mathcal{X}$ with $L_{\mathrm{poly}} := \frac{\eta N_{\max}}{4} + \frac{1}{2}$, per-player grid denominator $N_{\mathrm{grid}} := \lceil 48 N_{\max} L_{\mathrm{poly}} / \delta_{\mathrm{fw}}^2 \rceil$, and $T = O(N_{\max}/\delta^3)$ iterations performs $O\bigl(\frac{N_{\max} N^2\log N}{\delta^3}\bigr)$ elementary rational operations of bit-length $O(L_A + \log(N/\delta))$ (deterministic time $\mathrm{poly}(N, 1/\delta, L_A)$) and returns a rational profile $\hat p \in \mathcal{X}$ satisfying
+  \item \textbf{Deterministic polynomial-time algorithm:} With the certified $24$-coefficient three-piece rational polynomial profile~\eqref{eq:cert_params}--\eqref{eq:cert_bound} and $N_{\max} := \max_{a \in V} n_a$, running the block $\ell_2$-smoothed Frank--Wolfe analogue of Algorithm~\ref{alg:smoothed_fw} on $\mathcal{X}$ with $L_{\mathrm{poly}} := \frac{\eta N_{\max}}{4} + \frac{1}{2}$, per-player grid denominator $N_{\mathrm{grid}} := \lceil 48 N_{\max} L_{\mathrm{poly}} / \delta_{\mathrm{fw}}^2 \rceil$, $K = \lceil 3\gamma_0/\delta \rceil$ post-loop uniform-grid prefix candidates, and $T = O(N_{\max}/\delta^3)$ iterations performs $O\bigl(\frac{N_{\max} N^2\log N}{\delta^3}\bigr)$ elementary rational operations of bit-length $O(L_A + \log(N/\delta))$ (deterministic time $\mathrm{poly}(N, 1/\delta, L_A)$) and returns a rational profile $\hat p \in \mathcal{X}$ satisfying
   \begin{equation}\label{eq:poly_algo}
-    \frac{1}{D}\sum_{a \in V} d_a\,\Reg_a(\hat p) \;\le\; c_{\mathrm{exact}} + \delta \;\le\; 0.199972424893 + \delta.
+    \frac{1}{D}\sum_{a \in V} d_a\,\Reg_a(\hat p) \;<\; c_{\mathrm{poly}} + \delta \;<\; 0.19997111 + \delta.
   \end{equation}
 \end{enumerate}
 \end{theorem}
@@ -89,7 +89,7 @@ Write $x := R_{a_1}$ and $y := R_{a_2}$, so $0 \le y \le x \le S_{12} < 1$ and $
 Applying $d_{\min} S_{12} \le \sum_{a \in V} d_a R_a \le D c$ (with $d_{\min} := \min_{a \in V} d_a$) directly yields two corollaries (certified in \texttt{verify/verify\_bimatrix\_polymatrix.py}):
 
 \begin{corollary}[General Bimatrix Average and Max-Regret Consequence]\label{cor:bimatrix}
-For any general bimatrix game $(A, B) \in ([0, 1]\cap\Q)^{m\times n} \times ([0, 1]\cap\Q)^{m\times n}$ ($G = K_2$, $D/d_{\min} = 2$), Theorem~\ref{thm:polymatrix}(2) followed by Lemma~\ref{lem:repair} computes in deterministic time $\mathrm{poly}(m + n, 1/\delta, L_{A,B})$ a rational profile with average regret at most $0.19997243 + \delta < 1/5$ and maximum regret at most $\frac{2(c_{\mathrm{exact}} + \delta)}{1 + 2(c_{\mathrm{exact}} + \delta)} \le 0.28568616 + 2\delta < 2/7$ (closed-form stationary max-regret: $0.28565879 < 2/7$).
+For any general bimatrix game $(A, B) \in ([0, 1]\cap\Q)^{m\times n} \times ([0, 1]\cap\Q)^{m\times n}$ ($G = K_2$, $D/d_{\min} = 2$), Theorem~\ref{thm:polymatrix}(2) followed by Lemma~\ref{lem:repair} computes in deterministic time $\mathrm{poly}(m + n, 1/\delta, L_{A,B})$ a rational profile with average regret strictly below $0.19997111 + \delta < 1/5$ and maximum regret at most $\frac{2(c_{\mathrm{poly}} + \delta)}{1 + 2(c_{\mathrm{poly}} + \delta)} \le 0.28568481 + 2\delta < 2/7$ (closed-form stationary max-regret: $0.28565879 < 2/7$).
 \end{corollary}
 
 Note that Corollary~\ref{cor:bimatrix} is recorded solely as a direct one-line consequence of the symmetric kernel reduction; for asymmetric general bimatrix max-regret specifically, dedicated asymmetric methods achieve $1/5$~\cite{cai2026cogentic,cogentic2026fifth}.
@@ -97,9 +97,9 @@ Note that Corollary~\ref{cor:bimatrix} is recorded solely as a direct one-line c
 \begin{corollary}[Edge-Uniform Multiplayer Polymatrix Games Below $1/2$]\label{cor:polymatrix}
 For any edge-uniform undirected polymatrix game $G = (V, E)$ with $A_{ab} \in ([0, 1]\cap\Q)^{n_a \times n_b}$ and $\kappa_G := \frac{2|E|}{d_{\min}} \le 5$, Theorem~\ref{thm:polymatrix}(2) followed by Lemma~\ref{lem:repair} computes in deterministic polynomial time a profile with maximum player regret strictly below $1/2$:
 \begin{itemize}
-  \item $K_3$ ($\kappa_G = 3$): $\max_a \Reg_a \le 0.37496769 + 3\delta < 3/8$ (closed-form: $0.37493626$);
-  \item $P_3, C_4, K_4$ ($\kappa_G = 4$): $\max_a \Reg_a \le 0.44441041 + 4\delta < 4/9$ (closed-form: $0.44437730$);
-  \item $C_5, K_5, K_4 - e$ ($\kappa_G = 5$): $\max_a \Reg_a \le 0.49996553 + 5\delta < 1/2$ (closed-form: $0.49993201$).
+  \item $K_3$ ($\kappa_G = 3$): $\max_a \Reg_a \le 0.37496615 + 3\delta < 3/8$ (closed-form: $0.37493626$);
+  \item $P_3, C_4, K_4$ ($\kappa_G = 4$): $\max_a \Reg_a \le 0.44440878 + 4\delta < 4/9$ (closed-form: $0.44437730$);
+  \item $C_5, K_5, K_4 - e$ ($\kappa_G = 5$): $\max_a \Reg_a \le 0.49996389 + 5\delta < 1/2$ (closed-form: $0.49993201$).
 \end{itemize}
 \end{corollary}
 

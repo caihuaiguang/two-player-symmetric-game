@@ -5,6 +5,7 @@ and Corollaries C.3 & C.4 (General Bimatrix < 2/7 and Edge-Uniform Polymatrix < 
 All proofs are 100% kernel-verified over `Rat` with zero `sorry` and zero `native_decide`.
 -/
 import SymmetricNash.FinSum
+import SymmetricNash.PolyFW
 
 namespace SymmetricNash
 
@@ -128,5 +129,47 @@ theorem concrete_corollaries_cExact :
     (5 * cExactUpper) / (1 + 5 * cExactUpper) ≤ 49996553 / 100000000 := by
   unfold cExactUpper
   refine ⟨by grind, by grind, by grind, by grind⟩
+
+/-- Unified 3-piece exact rational polynomial profile strict upper bound
+`c_poly < 19997111 / 10^8 < 1/5` (from `SymmetricNash.PolyProfileCert`). -/
+def cPolyUpper : Rat := PolyProfileCert.C_POLY_STRICT_UB
+
+theorem cPolyUpper_lt_fifth : cPolyUpper < 1 / 5 := by
+  unfold cPolyUpper PolyProfileCert.C_POLY_STRICT_UB; grind
+
+/-- Concrete certified numerical bounds for Corollaries C.3 and C.4 at the unified 3-piece
+polynomial profile constant `c_poly < 19997111 / 10^8`:
+  - Bimatrix (`κ = 2`): `≤ 0.28568481 < 2/7`,
+  - `K_3` (`κ = 3`): `≤ 0.37496615 < 3/8`,
+  - `P_3, C_4, K_4` (`κ = 4`): `≤ 0.44440878 < 4/9`,
+  - `C_5, K_5, K_4 - e` (`κ = 5`): `≤ 0.49996389 < 1/2`. -/
+theorem concrete_corollaries_cPoly :
+    (2 * cPolyUpper) / (1 + 2 * cPolyUpper) ≤ 28568481 / 100000000 ∧
+    (3 * cPolyUpper) / (1 + 3 * cPolyUpper) ≤ 37496615 / 100000000 ∧
+    (4 * cPolyUpper) / (1 + 4 * cPolyUpper) ≤ 44440878 / 100000000 ∧
+    (5 * cPolyUpper) / (1 + 5 * cPolyUpper) ≤ 49996389 / 100000000 := by
+  unfold cPolyUpper PolyProfileCert.C_POLY_STRICT_UB
+  refine ⟨by grind, by grind, by grind, by grind⟩
+
+/-- Unconditional strict-threshold corollaries composed directly with the certified polynomial
+constant `c_poly_cert < C_POLY_STRICT_UB < 1/5` from `PolyProfileCert.lean`. -/
+theorem unconditional_corollaries_c_poly_cert :
+    (2 * PolyProfileCert.c_poly_cert) / (1 + 2 * PolyProfileCert.c_poly_cert) < 2 / 7 ∧
+    (3 * PolyProfileCert.c_poly_cert) / (1 + 3 * PolyProfileCert.c_poly_cert) < 3 / 8 ∧
+    (4 * PolyProfileCert.c_poly_cert) / (1 + 4 * PolyProfileCert.c_poly_cert) < 4 / 9 ∧
+    (5 * PolyProfileCert.c_poly_cert) / (1 + 5 * PolyProfileCert.c_poly_cert) < 1 / 2 := by
+  have h0 : 0 ≤ PolyProfileCert.c_poly_cert := by
+    have hY := PolyProfileCert.Y_cert_pos
+    have hI := PolyProfileCert.I_ub_cert_pos
+    unfold PolyProfileCert.c_poly_cert
+    exact rat_div_nonneg (by grind) (by grind)
+  have hlt : PolyProfileCert.c_poly_cert < 1 / 5 := by
+    have h1 := PolyProfileCert.c_poly_cert_lt_ub
+    have h2 : PolyProfileCert.C_POLY_STRICT_UB < 1 / 5 := cPolyUpper_lt_fifth
+    grind
+  exact ⟨corollary_bimatrix_lt_2_7 h0 hlt,
+         corollary_K3_lt_3_8 h0 hlt,
+         corollary_kappa4_lt_4_9 h0 hlt,
+         corollary_kappa5_lt_half h0 hlt⟩
 
 end SymmetricNash

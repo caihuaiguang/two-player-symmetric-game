@@ -8,7 +8,11 @@ zero custom axioms.
 import SymmetricNash.FinSum
 import SymmetricNash.KernelOpt
 import SymmetricNash.SignedIBP
-import SymmetricNash.RepairCorollaries
+import SymmetricNash.Poly
+import SymmetricNash.PolyProfileCert
+import SymmetricNash.ActiveSetSweep
 import SymmetricNash.KernelClosure
 import SymmetricNash.ClosedFormCert
 import SymmetricNash.SmoothedFW
+import SymmetricNash.PolyFW
+import SymmetricNash.RepairCorollaries

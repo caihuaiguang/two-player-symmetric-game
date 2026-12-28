@@ -4,7 +4,7 @@ Standalone Exact-Rational + Game-Level Verifier for Appendix C (Edge-Uniform Pol
   1. Exact Fraction certification of:
      - General Bimatrix Average Regret <= c_cf = 0.1999456166... < 1/5
      - General Bimatrix Max Regret (1-sided BR repair) <= 2*c_cf/(1+2*c_cf) = 0.2856588... < 2/7
-     - Poly-time certified variants via rational profile (M=64, K=24 => <= 0.2856862 < 2/7) and 3-piece pure-Q poly (<= 0.2857030 < 2/7)
+     - Poly-time certified bound via unified 3-piece exact rational polynomial profile (24 coeffs, 10 1D Bernstein checks => c_poly <= 0.19997111 < 1/5 => bimatrix max <= 0.2856848 < 2/7)
      - k-Player Undirected Polymatrix Degree-Weighted Average Regret <= c_cf < 1/5 (all k >= 2, all graphs)
      - k-Player Polymatrix Max Regret corollaries beating Deligkas et al. 0.5 + delta:
        * K3: <= 3*c_cf/(1+3*c_cf) = 0.374936... < 3/8
@@ -24,9 +24,10 @@ import time
 from pathlib import Path
 import numpy as np
 
-# Reuse exact rational interval-arithmetic primitives from verify_closed_form_lt02.py
+# Reuse exact rational interval-arithmetic & 3-piece polynomial primitives
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import verify_closed_form_lt02 as v21
+import verify_poly_profile_cert as vpoly
 
 
 def verify_zero_float_bimatrix_and_polymatrix():
@@ -48,17 +49,14 @@ def verify_zero_float_bimatrix_and_polymatrix():
     print(f"  PASS < 2/7 (0.2857142857): margin >= {float(margin_2_7):.10e}")
     print(f"  Note: dedicated asymmetric bimatrix methods achieve 1/5 [Cai et al., 2026]; margin below Li-Li (0.30954) is >= {float(margin_lili):.10f}")
 
-    # Also check deterministic poly-time rational profile (c_exact <= 0.199972424893063 verified in verify_rational_profile_cert.py)
-    c_cont_ub = Fraction(199972424894, 1000000000000)  # conservative strict upper bound > 0.199972424893063
-    bm_cont_ub = (2 * c_cont_ub) / (1 + 2 * c_cont_ub)
-    assert bm_cont_ub < two_sevenths
-    print(f"  Bimatrix Max Regret (rational M=64,K=24 poly-time): <= {float(bm_cont_ub):.12f} < 2/7 (margin {float(two_sevenths - bm_cont_ub):.4e})")
-
-    # Also check 3-piece pure-poly Q bound (verified c_poly <= 0.199988875 in verify_closed_form_lt02.py)
-    c_poly_ub = Fraction(19998888, 100000000)
+    # Certify deterministic poly-time 3-piece exact rational polynomial profile directly
+    poly_cert = vpoly.verify_poly_certificate(verbose=False)
+    c_poly_exact = poly_cert["c_poly"]
+    c_poly_ub = vpoly.C_POLY_STRICT_UB  # 19997111 / 100000000 < 1/5
+    assert c_poly_exact < c_poly_ub < Fraction(1, 5)
     bm_poly_ub = (2 * c_poly_ub) / (1 + 2 * c_poly_ub)
     assert bm_poly_ub < two_sevenths
-    print(f"  Bimatrix Max Regret (3-piece pure-Q poly-time): <= {float(bm_poly_ub):.12f} < 2/7 (margin {float(two_sevenths - bm_poly_ub):.4e})")
+    print(f"  Bimatrix Max Regret (3-piece 24-coeff poly-time): <= {float(bm_poly_ub):.12f} < 2/7 (margin {float(two_sevenths - bm_poly_ub):.4e})")
 
     # Polymatrix theorem uses exact same c_iv for degree-weighted average regret
     print(f"  k-Player Polymatrix Degree-Weighted Avg Regret: <= {float(c_iv.hi):.16f} < 1/5")
@@ -74,10 +72,10 @@ def verify_zero_float_bimatrix_and_polymatrix():
     print(f"  Polymatrix P3 / k=4 Reg Max Reg:  <= {float(poly_p3_or_reg4_max.hi):.16f} < 4/9 (0.444444...)")
     print(f"  Polymatrix k=5 Regular Max Reg:   <= {float(poly_reg5_max.hi):.16f} < 1/2 (0.500)")
 
-    # Also verify cont_inf poly-time version for all three polymatrix max-regret bounds
-    assert (3 * c_cont_ub) / (1 + 3 * c_cont_ub) < Fraction(3, 8)
-    assert (4 * c_cont_ub) / (1 + 4 * c_cont_ub) < Fraction(4, 9)
-    assert (5 * c_cont_ub) / (1 + 5 * c_cont_ub) < Fraction(1, 2)
+    # Also verify poly-time 3-piece rational polynomial version for all three polymatrix max-regret bounds
+    assert (3 * c_poly_ub) / (1 + 3 * c_poly_ub) < Fraction(3, 8)
+    assert (4 * c_poly_ub) / (1 + 4 * c_poly_ub) < Fraction(4, 9)
+    assert (5 * c_poly_ub) / (1 + 5 * c_poly_ub) < Fraction(1, 2)
     return c_iv
 
 
