@@ -12,15 +12,15 @@ Given an arbitrary two-player symmetric bimatrix game $A \in [0, 1]^{n \times n}
 R(p) := \max_{i \in [n]} (Ap)_i - p^\top A p \in [0, 1].
 ```
 
-1. **Multiscale Path-to-Strategy Transfer (Theorem 1 & Corollary 2):** Coupling $m$ adaptive causal best-response streams across $K$ dyadic scales separates the regret into a cross-scale forecast discrepancy bounded by $\mathcal{O}(\mathcal{I} + m/K)$ and the positive variation $\operatorname{Var}^+(W)$ of a game-independent matrix path $W_0, \dots, W_K$.
+1. **Multiscale Path-to-Strategy Transfer (Theorem 1 & Corollary 2):** Coupling $m$ adaptive causal best-response streams across $K$ dyadic scales separates the regret into a cross-scale forecast discrepancy bounded by $\mathcal{O}(\mathcal{I} + m/K)$ and the positive variation $\mathrm{Var}^+(W)$ of a game-independent matrix path $W_0, \dots, W_K$.
 2. **Exact-Cancellation Structural Barrier (Theorem 5):** Requiring exact off-diagonal cancellation outside the primary row ($H_{ij} = 0$ for all $i > 0$) forces rank one and yields an intrinsic lower bound in $(0.167108, 0.167109) > 1/6$ across all finite numbers of streams $m$.
-3. **Rank-Two One-Sided Clipping Certificate (Proposition 7 & Section 6):** Relaxing the lower-left column from $0$ to $\le 0$ creates nonincreasing entries with zero positive variation. Using tangent interpolation (Lemma 6) and clipping the three heaviest tail streams ($i \in \{14, 15, 16\}$) produces an explicit 17-stream certificate with limiting score
+3. **Rank-Two One-Sided Clipping Certificate (Proposition 7 & Section 6):** Relaxing the lower-left column from $0$ to $\le 0$ creates nonincreasing entries with zero positive variation. Using tangent interpolation (Lemma 6) and clipping the three heaviest tail streams ($`i \in \{14, 15, 16\}`$) produces an explicit 17-stream certificate with limiting score
 
 ```math
 0.166551857 < \rho(W) < 0.166551858 < \frac{1}{6}.
 ```
 
-4. **Unconditional Kernel-Verified Algorithm (`RankTwoCert.lean`):** An explicit $19N$-scale piecewise-linear rational schedule (`certSched` with $N = 10^{14}(1 + \lceil\log_2 n\rceil)$) implements a deterministic polynomial-time solver `solveMultiscaleSixth` satisfying `multiscale_one_sixth_theorem`: for every $n > 0$ and $A \in [0,1]^{n\times n} \cap \mathbb{Q}^{n\times n}$, the output $x \in \Delta_n$ satisfies $R(x) < 16656 / 100000 = 0.16656 < 1/6$.
+4. **Unconditional Kernel-Verified Algorithm (`RankTwoCert.lean`):** An explicit $19N$-scale piecewise-linear rational schedule (`certSched` with $`N = 10^{14}(1 + \lceil\log_2 n\rceil)`$) implements a deterministic polynomial-time solver `solveMultiscaleSixth` satisfying `multiscale_one_sixth_theorem`: for every $n > 0$ and $A \in [0,1]^{n\times n} \cap \mathbb{Q}^{n\times n}$, the output $x \in \Delta_n$ satisfies $R(x) < 16656 / 100000 = 0.16656 < 1/6$.
 
 ---
 

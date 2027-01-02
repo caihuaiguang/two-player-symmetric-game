@@ -22,7 +22,7 @@
 
 A strategy $p$ with $\mathrm{Reg}(p) \le \varepsilon$ is called a **symmetric $\varepsilon$-approximate Nash equilibrium**: neither player can gain more than $\varepsilon$ by unilaterally switching to any other action.
 
-**Why symmetric equilibria do not follow automatically from general bimatrix algorithms.** Every symmetric game $(A, A^\top)$ is a special case of a bimatrix game, so general bimatrix algorithms can compute an *asymmetric* approximate equilibrium $(x, y) \in \Delta_n \times \Delta_n$ (reaching $1/5$ in recent work, with unreviewed December 2026 preprints exploring below $1/5$). Requiring a *symmetric* profile restricts the output space to the diagonal $\{(p, p) : p \in \Delta_n\}$, and naively symmetrizing an asymmetric equilibrium can destroy its regret guarantee. For example, in the $3 \times 3$ symmetric game
+**Why symmetric equilibria do not follow automatically from general bimatrix algorithms.** Every symmetric game $(A, A^\top)$ is a special case of a bimatrix game, so general bimatrix algorithms can compute an *asymmetric* approximate equilibrium $(x, y) \in \Delta_n \times \Delta_n$ (reaching $1/5$ in recent work, with unreviewed December 2026 preprints exploring below $1/5$). Requiring a *symmetric* profile restricts the output space to the diagonal $`\{(p, p) : p \in \Delta_n\}`$, and naively symmetrizing an asymmetric equilibrium can destroy its regret guarantee. For example, in the $3 \times 3$ symmetric game
 
 ```math
 A = \begin{pmatrix}
@@ -48,7 +48,7 @@ Choosing any $0 \lt \delta \le 2.8895 \times 10^{-5}$ (e.g., $\delta = 10^{-5}$)
 
 ## 2. Summary of Main Results
 
-### A. Symmetric Two-Player Games ($A \in [0, 1]^{n \times n}$, output $(p, p)$)
+### A. Symmetric Two-Player Games ($`A \in [0, 1]^{n \times n}`$, output $`(p, p)`$)
 
 | Result | Regime / What It Guarantees | Symmetric Regret $\mathrm{Reg}(p)$ | Method in Plain Terms | Verification |
 | :--- | :--- | :---: | :--- | :--- |
@@ -61,15 +61,15 @@ Choosing any $0 \lt \delta \le 2.8895 \times 10^{-5}$ (e.g., $\delta = 10^{-5}$)
 
 > **Why are there two `< 1/5` numbers (`0.19994562` vs. `0.19997111 + δ`)?**
 > - **Theorem 3.3 (`0.19994562`)** analyzes an *exact* Clarke stationary point of a clean closed-form power-law potential with irrational exponents ($\gamma = 20/17$, $\beta \approx 0.178$). It gives the shortest, tightest analytic proof.
-> - **Theorem 4.4 (`0.19997111 + δ`)** replaces the irrational power law with a self-contained 24-coefficient three-piece exact rational polynomial (degrees 6, 7, 8 on $[0, 1/2], [1/2, 7/8], [7/8, 1]$) so every integral evaluates via exact rational monomial antiderivatives with zero $t$-discretization error and polynomial bit-length, and splits the slack $\delta$ across uniform-grid prefix hedging ($\gamma_0 / K$), $\ell_2$-smoothing ($1/(2\eta)$), and the Frank-Wolfe gap ($\delta_{\mathrm{fw}}$).
+> - **Theorem 4.4 (`0.19997111 + δ`)** replaces the irrational power law with a self-contained 24-coefficient three-piece exact rational polynomial (degrees 6, 7, 8 on $[0, 1/2], [1/2, 7/8], [7/8, 1]$) so every integral evaluates via exact rational monomial antiderivatives with zero $t$-discretization error and polynomial bit-length, and splits the slack $\delta$ across uniform-grid prefix hedging ($\gamma_0 / K$), $\ell_2$-smoothing ($`1/(2\eta)`$), and the Frank-Wolfe gap ($\delta_{\mathrm{fw}}$).
 
 ### B. Extensions & Tightness Diagnostics (Appendices C & D)
 
 | Result | Setting | Guarantee | Notes | Verification |
 | :--- | :--- | :---: | :--- | :--- |
 | **Theorem C.1** (Polymatrix average regret) | Undirected graph $G=(V,E)$ with edge payoff matrices $A_{ab} \in [0,1]^{n_a\times n_b}$ under edge-uniform normalization; players choose strategies $(p_a)_{a \in V}$ | Degree-weighted average regret $\lt 0.19997111 + \delta$ | Same 3-piece rational polynomial potential applied via block $\ell_2$-smoothed Frank-Wolfe ($O(N_{\max}/\delta^3)$ iterations) | `verify/verify_poly_profile_cert.py`<br>`verify/verify_bimatrix_polymatrix.py` |
-| **Corollary C.3** (General bimatrix max regret) | Arbitrary two-player bimatrix game $(A, B) \in [0,1]^{m\times n} \times [0,1]^{m\times n}$ (output asymmetric $(x,y)$) | Avg regret $\lt 1/5$;<br>$\max(\mathrm{Reg}_1, \mathrm{Reg}_2) \le 0.28568481 + 2\delta \lt 2/7$ | Direct corollary of embedding $(A, B)$ into $G = K_2$ + 1-step unilateral repair (not SOTA for general bimatrix; shows generality of the reduction) | `verify/verify_bimatrix_polymatrix.py`<br>`lean/SymmetricNash/RepairCorollaries.lean` |
-| **Corollary C.4** (Small-graph polymatrix max regret) | Edge-uniform undirected polymatrix games with $\kappa_G = 2|E|/d_{\min} \le 5$, measuring *worst single-player* regret $\max_v \mathrm{Reg}_v$ | $K_3 \le 0.37496615 + 3\delta \lt 3/8$;<br>$P_3, C_4, K_4 \le 0.44440878 + 4\delta \lt 4/9$;<br>$C_5, K_5, K_4{-}e \le 0.49996389 + 5\delta \lt 1/2$ | Applies a 1-step unilateral best-response mixing repair (Lemma C.2) to the Theorem C.1 output (see Remark C.5 for payoff-normalization caveat) | `verify/verify_bimatrix_polymatrix.py`<br>`lean/SymmetricNash/RepairCorollaries.lean` |
+| **Corollary C.3** (General bimatrix max regret) | Arbitrary two-player bimatrix game $`(A, B) \in [0,1]^{m\times n} \times [0,1]^{m\times n}`$ (output asymmetric $`(x,y)`$) | Avg regret $\lt 1/5$;<br>$\max(\mathrm{Reg}_1, \mathrm{Reg}_2) \le 0.28568481 + 2\delta \lt 2/7$ | Direct corollary of embedding $(A, B)$ into $G = K_2$ + 1-step unilateral repair (not SOTA for general bimatrix; shows generality of the reduction) | `verify/verify_bimatrix_polymatrix.py`<br>`lean/SymmetricNash/RepairCorollaries.lean` |
+| **Corollary C.4** (Small-graph polymatrix max regret) | Edge-uniform undirected polymatrix games with $`\kappa_G = 2\lvert E \rvert/d_{\min} \le 5`$, measuring *worst single-player* regret $\max_v \mathrm{Reg}_v$ | $K_3 \le 0.37496615 + 3\delta \lt 3/8$;<br>$P_3, C_4, K_4 \le 0.44440878 + 4\delta \lt 4/9$;<br>$C_5, K_5, K_4{-}e \le 0.49996389 + 5\delta \lt 1/2$ | Applies a 1-step unilateral best-response mixing repair (Lemma C.2) to the Theorem C.1 output (see Remark C.5 for payoff-normalization caveat) | `verify/verify_bimatrix_polymatrix.py`<br>`lean/SymmetricNash/RepairCorollaries.lean` |
 | **Appendix D** (Numerical tightness diagnostics) | Single-profile scalar-kernel template on symmetric games | Conjectured floor $\approx 0.199945$ | Numerical variational optimization over $P(t)$ and finite-discretization realizable-game LPs provide empirical evidence (not a proved lower bound) that single-profile potentials stall near `0.199945` | `verify/verify_tightness_lp.py` |
 
 ---
@@ -79,23 +79,23 @@ Choosing any $0 \lt \delta \le 2.8895 \times 10^{-5}$ (e.g., $\delta = 10^{-5}$)
 1. **Sweep the payoff–concession Pareto frontier instead of just best responses.**
    Direct descent on $\mathrm{Reg}(p) = \max_i (Ap)_i - p^\top A p$ looks only at best-response payoffs $(Ap)_i$ and stalls at $1/3$. Instead, we sweep the rotated payoff $R_t := (1-t)A - t A^\top$ over $t \in [0, 1]$, take its upper envelope $M_t(p) := \max_i (R_t p)_i$, and minimize the difference-of-convex (DC) potential
 
-   ```math
-   \Phi_P(p) := \int_0^1 (-P'(t)) M_t(p) \,\mathrm{d}t - \frac{1}{2} p^\top S p, \qquad S := \frac{1}{2}(A + A^\top),
-   ```
+   $$
+   \Phi_P(p) := \int_0^1 (-P'(t)) M_t(p) \thinspace \mathrm{d}t - \frac{1}{2} p^\top S p, \qquad S := \frac{1}{2}(A + A^\top),
+   $$
 
    for a decreasing survival profile $P : [0, 1] \to [0, 1]$ normalized by $P(0) = 1$ and $\int_0^1 2P(t) \mathrm{d}t = 1$.
 
 2. **Integration by parts collapses dimension $n$ to a 2D scalar kernel.**
    Because $\frac{\mathrm{d}}{\mathrm{d}t} M_t(p) = -2(Sp)^\top u(t)$ a.e. (where $u(t)$ maximizes $(R_t p)_i$), integrating by parts and plugging the survival-weighted strategy $q_P = \int_0^1 2P(t) u(t) \mathrm{d}t$ into first-order stationarity yields
 
-   ```math
-   \mathrm{Reg}(p^*) \le \int_0^1 \int_0^1 K_P(s, t) \bigl(u(s)^\top A u(t)\bigr) \mathrm{d}s \,\mathrm{d}t, \qquad K_P(s, t) := 2P(s)P(t)\bigl[h(s)(1-s) - h(t)t\bigr],
-   ```
+   $$
+   \mathrm{Reg}(p^*) \le \int_0^1 \int_0^1 K_P(s, t) \bigl(u(s)^\top A u(t)\bigr) \thinspace \mathrm{d}s \thinspace \mathrm{d}t, \qquad K_P(s, t) := 2P(s)P(t)\bigl[h(s)(1-s) - h(t)t\bigr],
+   $$
 
    where $h(t) = -P'(t)/P(t)$ is the hazard rate. Since $u(s)^\top A u(t) \in [0, 1]$, the matrix $A$ and dimension $n$ disappear completely.
 
 3. **Hazard matching + prefix hedging + exact-rational $\ell_2$-smoothed Frank-Wolfe.**
-   Choosing $P(t)$ to match $h(s)(1-s)$ against $h(t)t$ makes $K_P \le 0$ on the entire right half $t \ge 1/2$. On $[0, 1/2]^2$, we hedge against prefix averages $q_\alpha \propto \int_0^\alpha P(t) u(t) \mathrm{d}t$ using $\mathrm{Reg}(q_\alpha) \le 1 - q_\alpha^\top A q_\alpha$, subtracting the unique optimal symmetric kernel $W^*(s,t) = \max(0, \min(K_P(s,t), K_P(t,s)))$ to drop the regret bound strictly below $1/5$. Replacing $P$ with our 24-coefficient three-piece rational polynomial (certified by 10 elementary 1D Bernstein checks) and smoothing $M_t(p)$ by $M_t^{(\eta)}(p) = \max_{u \in \Delta_n}\{u^\top R_t p - \frac{1}{2\eta}\|u\|_2^2\}$ makes the optimal trajectory $u_\eta(t; p) = \mathrm{Proj}_{\Delta_n}(\eta R_t p)$ exact piecewise affine with at most $2n - 1$ pieces (proved constructively via strict slope increase and a 3-state potential even under arbitrary simultaneous degeneracies), gives **exact** algebraic integration by parts and **exact** monomial antiderivative evaluation (zero $t$-discretization error), and makes $\Phi_P^{(\eta)}$ smooth in $\|\cdot\|_1$ with $L_1 = \frac{\eta n}{4} + \frac{1}{2}$. Grid-rounded exact-rational Frank-Wolfe terminates in $O(n/\delta^3)$ elementary iterations (no ellipsoid method, no QP solver), evaluates $K = O(1/\delta)$ uniform-grid prefix candidates once post-loop, and yields Theorem 4.4.
+   Choosing $P(t)$ to match $h(s)(1-s)$ against $h(t)t$ makes $K_P \le 0$ on the entire right half $t \ge 1/2$. On $[0, 1/2]^2$, we hedge against prefix averages $q_\alpha \propto \int_0^\alpha P(t) u(t) \mathrm{d}t$ using $\mathrm{Reg}(q_\alpha) \le 1 - q_\alpha^\top A q_\alpha$, subtracting the unique optimal symmetric kernel $W^*(s,t) = \max(0, \min(K_P(s,t), K_P(t,s)))$ to drop the regret bound strictly below $1/5$. Replacing $P$ with our 24-coefficient three-piece rational polynomial (certified by 10 elementary 1D Bernstein checks) and smoothing $M_t(p)$ by $`M_t^{(\eta)}(p) = \max_{u \in \Delta_n}\{u^\top R_t p - \frac{1}{2\eta}\|u\|_2^2\}`$ makes the optimal trajectory $`u_\eta(t; p) = \mathrm{Proj}_{\Delta_n}(\eta R_t p)`$ exact piecewise affine with at most $2n - 1$ pieces (proved constructively via strict slope increase and a 3-state potential even under arbitrary simultaneous degeneracies), gives **exact** algebraic integration by parts and **exact** monomial antiderivative evaluation (zero $t$-discretization error), and makes $`\Phi_P^{(\eta)}`$ smooth in $`\|\cdot\|_1`$ with $`L_1 = \frac{\eta n}{4} + \frac{1}{2}`$. Grid-rounded exact-rational Frank-Wolfe terminates in $`O(n/\delta^3)`$ elementary iterations (no ellipsoid method, no QP solver), evaluates $K = O(1/\delta)$ uniform-grid prefix candidates once post-loop, and yields Theorem 4.4.
 
 ---
 
@@ -146,7 +146,7 @@ Choosing any $0 \lt \delta \le 2.8895 \times 10^{-5}$ (e.g., $\delta = 10^{-5}$)
 The `lean/` package builds on the **pure Lean 4.36.0 standard library** (`import Std.Tactic`, zero Mathlib, zero external packages, **15,515 lines across 11 submodules**). Every public theorem passes `#print axioms` depending strictly on Lean's three standard axioms `[propext, Classical.choice, Quot.sound]`—**zero `sorryAx`, zero `Lean.ofReduceBool` (`native_decide`), zero custom axioms**.
 
 - **What IS unconditionally kernel-verified in Lean 4:**
-  1. **Unconditional executable `< 1/5` solver (`PolyFW.lean`):** `solveSymmetricNash` (parameter-free exact rational solver with $\eta = 10^5, \delta_{\mathrm{fw}} = 10^{-5}, K = 2\times 10^5$) and the completely unconditional theorems `solveSymmetricNash_lt_fifth` ($\forall n > 0,\, \forall A \in [0, 1]^{n\times n},\; \mathrm{Reg}(\texttt{solveSymmetricNash}\; A) < 1/5$) and `exists_symmetric_nash_lt_cPolyUpper` ($\exists p \in \Delta_n,\; \mathrm{Reg}(p) < 19997111/10^8$). Zero external certificate hypotheses and zero external trajectory assumptions.
+  1. **Unconditional executable `< 1/5` solver (`PolyFW.lean`):** `solveSymmetricNash` (parameter-free exact rational solver with $\eta = 10^5, \delta_{\mathrm{fw}} = 10^{-5}, K = 2\times 10^5$) and the completely unconditional theorems `solveSymmetricNash_lt_fifth` ($`\forall n > 0,\, \forall A \in [0, 1]^{n\times n},\; \mathrm{Reg}(\texttt{solveSymmetricNash}\; A) < 1/5$`$) and `exists_symmetric_nash_lt_cPolyUpper` ($`\exists p \in \Delta_n,\; \mathrm{Reg}(p) < 19997111/10^8`$`). Zero external certificate hypotheses and zero external trajectory assumptions.
   2. **24-coefficient three-piece polynomial certificate (`Poly.lean`, `PolyProfileCert.lean`):** Pure-integer kernel `decide` certification of all 10 1D Bernstein positivity inequalities ($K_1=2, K_2=4, K_3=8$), exact boundary/mass identities, exact polynomial majorant integration (`c_poly_cert_lt_ub` proving $c_{\mathrm{poly}} < 19997111/10^8 < 1/5$), the uniform-grid prefix sandwich (`prefix_ratio_bound`), and the 9-block master bilinear kernel bound.
   3. **Constructive exact rational active-set sweep (`ActiveSetSweep.lean`):** Executable `activeSetSweep` and `activeSetSweep_spec` proving full $[0, 1]$ coverage, KKT validity on every piece, strict slope increase even under arbitrary simultaneous boundary degeneracies, and the constructive piece bound $R \le 2n - 1$.
   4. **Exact-rational $\ell_2$-smoothed Frank-Wolfe infrastructure (`SmoothedFW.lean`):** Non-sorting simplex grid rounding (`roundSimplex_l1_le`), $\ell_2$-smoothed strong concavity and $\ell_1$-smoothness ($L_1 = \eta n / 4 + 1/2$), exact polynomial IBP, rounded-step descent and polynomial iteration bound $T = O(n/\delta^3)$, endpoint-atom nonpositivity, and hedged regret closure.
