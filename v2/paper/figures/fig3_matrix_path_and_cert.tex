@@ -1,0 +1,125 @@
+% Figure 3: Signed block structure of S - S^T S and stream-by-stream off-diagonal cost B_+
+% Requires: tikz, pgfplots (compat=1.18), amsmath
+\begin{tikzpicture}[font=\small]
+
+  \definecolor{navy}{HTML}{17324B}
+  \definecolor{sea}{HTML}{146455}
+  \definecolor{crimson}{HTML}{B83227}
+  \definecolor{ambercol}{HTML}{D97706}
+  \definecolor{slatecol}{HTML}{52637A}
+  \definecolor{softblue}{HTML}{EBF3FA}
+  \definecolor{softsea}{HTML}{E6F4F1}
+  \definecolor{softred}{HTML}{FDEDEC}
+
+  % ================= LEFT PANEL: Block Structure of S - S^T S (x in [0, 6.33cm]) =================
+  \begin{scope}[xshift=0cm, yshift=0.35cm]
+    \def\mx{0.48}
+    \def\my{1.10}
+    \def\wone{2.65}
+    \def\wtwo{3.20}
+    \def\hone{1.42}
+    \def\htwo{1.95}
+
+    \node[anchor=south, font=\footnotesize\bfseries, text=navy] at (\mx+0.5*\wone+0.5*\wtwo, 4.95)
+      {(a) Signed discrepancy $S - S^\top S$ (rank $\le 2$)};
+
+    % Top-left: w(1-w) - ||y||^2 (diagonal peak)
+    \fill[ambercol!18] (\mx, \my+\htwo) rectangle (\mx+\wone, \my+\htwo+\hone);
+    \node[align=center, font=\scriptsize, ambercol!85!black, inner sep=1pt]
+      at (\mx+0.5*\wone, \my+\htwo+0.5*\hone)
+      {$w(1{-}w){-}\|y\|_2^2$\\[3pt]\tiny $\PV = b(\tfrac14 - J_s)$};
+
+    % Top-right: h x^T
+    \fill[softred] (\mx+\wone, \my+\htwo) rectangle (\mx+\wone+\wtwo, \my+\htwo+\hone);
+    \node[align=center, font=\scriptsize, crimson!85!black, inner sep=1pt]
+      at (\mx+\wone+0.5*\wtwo, \my+\htwo+0.5*\hone)
+      {$h\,x^\top$\\[2pt]\tiny $0\to\sqrt{q_i s_i}$ at init.\\[1pt]\tiny nonincreasing for $h\le 1$};
+
+    % Bottom-left: -((d_i - h)_+ x_i)_i
+    \fill[softsea] (\mx, \my) rectangle (\mx+\wone, \my+\htwo);
+    \node[align=center, font=\scriptsize, sea, inner sep=1pt]
+      at (\mx+0.5*\wone, \my+0.5*\htwo)
+      {$-\big((d_i{-}h)_+ x_i\big)_i$\\[3pt]\tiny $\le 0$, nonincreasing\\[1pt]\tiny \textbf{zero} $\PV$ cost};
+
+    % Bottom-right: 0
+    \fill[softblue!75] (\mx+\wone, \my) rectangle (\mx+\wone+\wtwo, \my+\htwo);
+    \node[align=center, font=\scriptsize, navy, inner sep=1pt]
+      at (\mx+\wone+0.5*\wtwo, \my+0.5*\htwo)
+      {$\mathbf{0}\;\in\;\R^{16\times 16}$\\[3pt]\tiny $C - C^\top C = 0$\\[1pt]\tiny via $C = xx^\top\!/u$};
+
+    % Grid borders
+    \draw[navy, line width=0.9pt] (\mx, \my) rectangle (\mx+\wone+\wtwo, \my+\htwo+\hone);
+    \draw[navy!75, line width=0.7pt] (\mx+\wone, \my) -- (\mx+\wone, \my+\htwo+\hone);
+    \draw[navy!75, line width=0.7pt] (\mx, \my+\htwo) -- (\mx+\wone+\wtwo, \my+\htwo);
+
+    % Row/column labels
+    \node[left, font=\scriptsize, navy] at (\mx-0.06, \my+\htwo+0.5*\hone) {$0$};
+    \node[left, font=\scriptsize, navy] at (\mx-0.06, \my+0.5*\htwo) {$i{>}0$};
+    \node[above, font=\scriptsize, navy] at (\mx+0.5*\wone, \my+\htwo+\hone+0.05) {$0$};
+    \node[above, font=\scriptsize, navy] at (\mx+\wone+0.5*\wtwo, \my+\htwo+\hone+0.05) {$j{>}0$};
+
+    % Summary note below matrix
+    \node[anchor=north, draw=black!16, rounded corners=2.5pt, fill=white,
+          inner sep=4pt, text width=5.65cm, font=\tiny, align=flush left]
+      at (\mx+0.5*\wone+0.5*\wtwo, 0.90) {
+        \textbf{Key mechanism:} Taking $y_i = (1{-}\max\{h,d_i\})x_i$ with $d_i = d$ for $i\ge 14$
+        keeps $H_{i0} = -b\ell_i(d_i{-}h)_+ x_i$ nonincreasing, lowering $k_i = 3{-}2a{-}d_i$
+        on the three heaviest tail streams without adding off-diagonal $\PV$.
+      };
+  \end{scope}
+
+  % ================= RIGHT PANEL: Per-Stream Cost Breakdown =================
+  \begin{scope}[xshift=8.55cm, yshift=0cm]
+    \begin{axis}[
+      width=6.60cm, height=5.8cm,
+      ybar,
+      bar width=4.8pt,
+      xmin=0.3, xmax=16.7,
+      ymin=0, ymax=0.0132,
+      xlabel={Auxiliary stream index $i \in \{1,\dots,16\}$},
+      ylabel={Contribution $b k_i \sqrt{q_i s_i}$ to $B_+$},
+      xlabel style={font=\footnotesize, yshift=2pt},
+      ylabel style={font=\footnotesize, yshift=-1pt},
+      tick label style={font=\scriptsize},
+      xtick={1,4,7,10,13,16},
+      ytick={0, 0.003, 0.006, 0.009, 0.012},
+      scaled y ticks=false,
+      yticklabel style={/pgf/number format/fixed, /pgf/number format/precision=3},
+      axis lines=left,
+      grid=both,
+      grid style={draw=black!8, line width=0.3pt},
+      legend style={font=\tiny, at={(0.03,0.97)}, anchor=north west,
+                    draw=black!18, fill=white, fill opacity=0.95, inner sep=2pt},
+      clip=false,
+      title={\footnotesize\textbf{(b) Off-diagonal cost $B_+$ across 16 streams}},
+      title style={yshift=2pt},
+    ]
+      % Shaded clipped tail
+      \fill[softsea, opacity=0.75] (axis cs:13.5, 0) rectangle (axis cs:16.7, 0.0132);
+      \draw[dotted, sea, line width=0.8pt] (axis cs:13.5, 0) -- (axis cs:13.5, 0.0132);
+      \node[sea!90!black, font=\tiny, anchor=north] at (axis cs:15.1, 0.0129) {Clipped ($i{\ge}14$)};
+
+      % Unclipped tail ghost bars for streams 14, 15, 16
+      \addplot[fill=crimson!25, draw=crimson!75, line width=0.6pt] coordinates {
+        (14, 0.007852) (15, 0.009316) (16, 0.011035)
+      };
+      \addlegendentry{Clipping saving (caps)}
+
+      % Unclipped streams 1..13
+      \addplot[fill=navy!65, draw=navy, line width=0.5pt] coordinates {
+        (1, 0.000016) (2, 0.000108) (3, 0.000289) (4, 0.000560)
+        (5, 0.000920) (6, 0.001370) (7, 0.001910) (8, 0.002540)
+        (9, 0.003259) (10, 0.004068) (11, 0.009458) (12, 0.005539)
+        (13, 0.006604)
+      };
+      \addlegendentry{Unclipped ($3{-}2a$)}
+
+      % Clipped streams 14..16
+      \addplot[fill=sea!78, draw=sea, line width=0.6pt] coordinates {
+        (14, 0.006824) (15, 0.008097) (16, 0.009590)
+      };
+      \addlegendentry{Clipped ($3{-}2a{-}d$)}
+    \end{axis}
+  \end{scope}
+
+\end{tikzpicture}

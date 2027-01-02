@@ -1,0 +1,6 @@
+name = "MultiscaleEquilibrium"
+version = "0.1.0"
+defaultTargets = ["MultiscaleEquilibrium"]
+
+[[lean_lib]]
+name = "MultiscaleEquilibrium"

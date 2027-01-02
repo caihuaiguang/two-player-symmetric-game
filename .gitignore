@@ -4,7 +4,7 @@ __pycache__/
 .venv/
 venv/
 
-# LaTeX build artifacts (paper/main.pdf stays tracked)
+# LaTeX build artifacts (v1/paper/main.pdf and v2/paper/main.pdf stay tracked)
 *.aux
 *.bbl
 *.blg
@@ -14,9 +14,12 @@ venv/
 *.out
 *.synctex.gz
 *.toc
+*.xdv
 
 # Lean 4 build artifacts
-lean/.lake/
+**/.lake/
+v1/lean/.lake/
+v2/lean/.lake/
 
 # OS
 .DS_Store

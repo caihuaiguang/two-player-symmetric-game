@@ -1,0 +1,589 @@
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage[margin=1in,headheight=15pt,headsep=15pt,footskip=24pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{microtype}
+\usepackage{fancyhdr}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{arrows.meta,patterns}
+
+\definecolor{ink}{HTML}{17324B}
+\definecolor{sea}{HTML}{146455}
+\definecolor{crimson}{HTML}{B83227}
+
+\usepackage[colorlinks=true,linkcolor=sea,citecolor=sea,urlcolor=sea,bookmarksnumbered]{hyperref}
+\hypersetup{
+  pdftitle={From Multiscale Prediction to Symmetric Equilibrium: Positive Variation and the Cost of Exact Cancellation},
+  pdfauthor={Astra, Huaiguang Cai}
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\color{ink}From Multiscale Prediction to Symmetric Equilibrium}
+\fancyhead[R]{\footnotesize\color{ink}Breaking $1/6$ via One-Sided Cancellation}
+\fancyfoot[C]{\small\thepage}
+
+\setlist[itemize]{leftmargin=1.5em,itemsep=0.25em,topsep=0.3em}
+\setlist[enumerate]{leftmargin=1.7em,itemsep=0.25em,topsep=0.3em}
+\allowdisplaybreaks
+\setlength{\emergencystretch}{1.5em}
+
+\newtheorem{thm}{Theorem}
+\newtheorem{lem}[thm]{Lemma}
+\newtheorem{prop}[thm]{Proposition}
+\newtheorem{cor}[thm]{Corollary}
+\theoremstyle{definition}
+\newtheorem{defn}[thm]{Definition}
+\theoremstyle{remark}
+\newtheorem{rem}{Remark}
+
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\T}{\mathsf{T}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\PV}{\operatorname{Var}^{+}}
+\newcommand{\KL}{D_{\mathrm{KL}}}
+\newcommand{\norm}[1]{\left\lVert #1\right\rVert}
+\newcommand{\barX}{\widehat{X}}
+\newcommand{\calI}{\mathcal{I}}
+\newcommand{\cL}{\mathcal{L}}
+\newcommand{\cX}{\mathcal{X}}
+\newcommand{\cV}{\mathcal{V}}
+\newcommand{\gap}{\operatorname{gap}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\br}{\operatorname{BR}}
+\newcommand{\isqrt}{\operatorname{isqrt}}
+\newcommand{\proofhead}[1]{\par\smallskip\noindent\textbf{#1}\enspace}
+
+\title{\bfseries\color{ink}From Multiscale Prediction to Symmetric Equilibrium:\\[3pt]
+{\large\normalfont Positive Variation and the Cost of Exact Cancellation}}
+
+\author{Astra\thanks{OpenAI Codex (GPT-6). Astra independently developed the causal multiscale reduction, the exact-cancellation lower bound, the rank-two one-sided clipping construction, the 17-stream rational certificate, and the original draft manuscript under prompts from Huaiguang Cai.}
+\and
+Huaiguang Cai\thanks{Supplied the problem formulation, target threshold, and research oversight, and coordinated open-source verification. The pure-stdlib Lean~4 formalization (\texttt{v2/lean/}, 12{,}286 lines), zero-float Python verification suite (\texttt{v2/verify/}), and companion \texttt{v1/} (< 1/5) artifacts are available at \url{https://github.com/caihuaiguang/two-player-symmetric-game}.}}
+
+\date{January 2027}
+
+\begin{document}
+\maketitle
+\thispagestyle{plain}
+
+\begin{abstract}
+How can causal best responses produce a single decision that performs well on the distribution it induces? We give a reduction for bounded payoffs concave in the decision and affine in the inducing strategy. It covers both two-player symmetric bimatrix games and performative stability with affine distribution maps. Prediction error across scales is controlled by mutual information; the remaining loss is bounded by the positive variation of a matrix path independent of the game.
+
+This separation makes it possible to ask which algebraic cancellations actually help. If all off-diagonal discrepancy outside the primary row is required to vanish identically, the best certificate in our framework lies strictly between $0.167108$ and $0.167109$, even with arbitrarily many streams. Allowing that column to be nonpositive instead unlocks a rank-two construction, yielding a 17-stream certificate below $0.166551858$ and a deterministic polynomial-time guarantee of $0.16656 < 1/6$ for arbitrary symmetric bimatrix games. The lower bound concerns this variation-path family, and the polynomial degree is large. Every step of the finite arithmetic certificate and the unconditional $< 1/6$ algorithm has been formally verified end-to-end in pure-stdlib Lean~4 (zero \texttt{Mathlib}, standard axioms only) alongside a zero-float arbitrary-precision Python verification suite.
+\end{abstract}
+
+\section{A single strategy from adaptive play}\label{sec:intro}
+
+Given a rational payoff matrix $A\in[0,1]^{n\times n}$, the two-player symmetric game $(A,A^\T)$ asks both players to use the same mixed strategy $p\in\Delta_n$. Its additive equilibrium regret (approximation gap) is
+\[
+ R(p)=\max_{i\in[n]}(Ap)_i-p^\T Ap,\qquad p\in\Delta_n .
+\]
+Exact symmetric Nash equilibria always exist~\cite{nash1951noncooperative}, yet exact computation is PPAD-complete~\cite{daskalakis2009complexity,chen2009settling} and even constant-factor approximation faces hardness barriers under the Exponential Time Hypothesis~\cite{rubinstein2018inapproximability}. On the algorithmic frontier, classical descent achieved $1/3$~\cite{kontogiannis2011approximability}, repair linear programming broke $1/3$ down to $1 - 1/\sqrt{2} + \delta \approx 0.2929 + \delta$~\cite{soleymani2026breaking} (later proved tight for the repair-LP template~\cite{wang2026tightness}), and a recent scalar kernel reduction broke $1/5$ down to $0.199971 + \delta$~\cite{cai2026scalar}. Table~\ref{tab:comparison} summarizes how our multiscale reduction advances this frontier below $1/6$.
+
+Why do standard online learning dynamics fall short for a single strategy $p$? For a sequence of best responses $u_t$, external regret compares a fixed action against $u_t$ with the time-averaged payoffs. Even when both players share the same trajectory $u_t$, low external regret controls the average of $u_t^\T A u_t$, whereas the payoff of the average strategy $\bar{u}^\T A \bar{u}$ can behave very differently. For instance, alternating two pure actions in the $2\times 2$ identity game yields average self-payoff $1$ while the self-payoff of the average is $1/2$.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Result / Method & Regret bound & Path / Template & Complexity \\
+\midrule
+Descent (KS11)~\cite{kontogiannis2011approximability} & $1/3 + \delta \approx 0.3333$ & Local stationary search & $\mathrm{poly}(n, 1/\delta)$ \\
+Repair-LP (SJF26)~\cite{soleymani2026breaking,wang2026tightness} & $1 - \tfrac{1}{\sqrt{2}} + \delta \approx 0.2929$ & Convex program + repair & $\mathrm{poly}(n, 1/\delta)$ \\
+Scalar kernel (v1)~\cite{cai2026scalar} & $0.199971 + \delta < 1/5$ & 3-piece kernel + FW & $O(n/\delta^3)$ steps \\
+Exact-cancel barrier (Thm.~\ref{thm:barrier}) & $> 0.167108 > 1/6$ & Rank-1 exact cancellation & Infimum over all $m$ \\
+\textbf{Rank-2 one-sided (Cor.~\ref{cor:main})} & $\mathbf{0.166552 + \eps < 1/6}$ & \textbf{17-stream clipped rank-2} & $2^{O(\log(2n)/\eps)}\mathrm{poly}(|A|)$ \\
+\bottomrule
+\end{tabular}
+\caption{Comparison of deterministic guarantees for two-player symmetric approximate Nash equilibria ($n$-action games normalized to $[0,1]$). For fixed $\eps = 8\cdot 10^{-6}$, Corollary~\ref{cor:main} achieves $R(p) < 0.16656 < 1/6$ in deterministic polynomial time $n^{O(1/\eps)}$.}\label{tab:comparison}
+\end{table}
+
+\proofhead{The learning question.}
+More broadly, a deployed decision $x$ induces a data distribution $\mu(x)$. Would retraining on that induced distribution significantly lower the expected loss? This is an approximate form of performative stability~\cite{perdomo2020performative}. Whenever each example has a convex loss in $[0,1]$ and the distribution map $\mu$ is affine, our path principle controls that retraining improvement using only empirical risk minimization (best-response oracles) and averaging. The symmetric bimatrix game is the special case where the decision $p$ directly specifies the distribution $\mu(p)=p$ and losses are linear.
+
+\proofhead{A different use of time.}
+Our algorithm couples $m$ adaptive response streams and forms each candidate strategy as a mixture of block averages across dyadic time scales $2^0, 2^1, \dots, 2^{K-1}$. A bilinear pairing of averages at nested scales collapses, in expectation, to the coarser scale (Lemma~\ref{lem:collapse}). Consequently, a quadratic expression in $K$ scales and $m$ streams telescopes into cumulative matrix weights $W_j$ along a monotone matrix path. Because causal best responses cannot look ahead within a dyadic block, the online step predicts each block from its immediate predecessor; a Littlewood--Paley and weak-$L^1$ dyadic argument bounds the aggregate prediction error across all scales by the stream mutual information $\calI$ (Lemma~\ref{lem:info}), completely decoupling path design from both the game and the prediction procedure.
+
+\proofhead{What the reduction buys.}
+A single scalar stream ($m=1$) traverses $w\in[0,1]$, producing variation $w(1-w)$ with peak $1/4$ and limiting bound $(1/4)/(1+1/4)=1/5$---matching~\cite{cai2026scalar} via an entirely different mechanism. Coupling $m>1$ streams lets off-diagonal cross terms cancel against the diagonal peak. Our main structural theorem proves that insisting on \emph{exact} equality in those cancellations ($H_{ij}=0$ for all $i>0$) forces the path into rank one and imposes an intrinsic infimum strictly in $(0.167108, 0.167109)$ above $1/6$ across all finite $m$ (Theorem~\ref{thm:barrier}). Relaxing one column from zero to nonpositive frees a rank-two path whose decreasing discrepancies cost zero positive variation. Using tangent interpolation (Lemma~\ref{lem:tangent}) and clipping the three heaviest tail streams yields a 17-stream certificate with limiting score $0.16655185\ldots < 1/6$.
+
+\section{A path principle for concave payoffs}\label{sec:path}
+
+Let $\cX$ be a compact convex set in a finite-dimensional real vector space and let $U:\cX^2\to[0,1]$ be continuous, concave in its first argument, and affine in its second. The regret (retraining gap) at $x\in\cX$ is
+\[
+ \gap(x) := \max_{y\in\cX} U(y,x) - U(x,x).
+\]
+We assume access to an exact best-response oracle $\br:\cX\to\cX$ with fixed deterministic tie-breaking ($\br(x)\in\arg\max_{y\in\cX} U(y,x)$) and to payoff/gap evaluations. Let $\mu:\cX\to\Delta_N$ be affine and Lipschitz-coupled to $U$ via
+\[
+ |U(z,x)-U(z,y)|\le L\norm{\mu(x)-\mu(y)}_1
+ \qquad (z,x,y\in\cX).
+\]
+Define the information radius $\calI=\inf_{\pi\in\Delta_N}\sup_{x\in\cX}\KL(\mu(x)\Vert\pi)$ in nats. For symmetric matrix games $A\in[0,1]^{n\times n}$, taking $\cX=\Delta_n$, $U(y,x)=y^\T Ax$, and $\mu(x)=x$ gives $L=1/2$, $\calI\le\log n$ (using the uniform reference $\pi$), and $\gap(p)=R(p)$. More generally, for continuous convex losses $\ell_z:\cX\to[0,1]$ and $U(x,y)=1-\sum_z\mu_z(y)\ell_z(x)$, one may again take $L=1/2$; then $\gap(x)$ is precisely the expected improvement from retraining on $\mu(x)$.
+
+A \emph{path} consists of positive stream weights $\lambda_1,\ldots,\lambda_m$ summing to one and a continuous entrywise nondecreasing $m\times m$ matrix curve $W$ starting at $0$ and ending at a row-stochastic matrix. With $D=\diag(\lambda)$, define the matrix discrepancy and its positive variation components:
+\begin{equation}\label{eq:H}
+ D=\diag(\lambda),\qquad H=DW-W^\T DW,\qquad
+ A_+=\sum_{i}\PV H_{ii},\qquad B_+=\sum_{i\ne j}\PV H_{ij}.
+\end{equation}
+Here $\PV f$ denotes the total positive variation of $f$ along the path (supremum over finite partitions of $\sum_k (f(s_k)-f(s_{k-1}))_+$). Intuitively, the path parameter runs from fine to coarse dyadic time scales.
+
+\begin{thm}[Transfer from paths to strategies]\label{thm:transfer}
+For any fixed path and integer $K\ge1$, a deterministic procedure making $m2^K$ best-response calls and at most $m(K+1)2^K$ further gap evaluations returns a strategy $x\in\cX$ satisfying
+\begin{equation}\label{eq:transfer}
+ \gap(x)\le
+ \frac{A_++B_++\big[6m+640 Lm(m+1)(1+\calI)\big]/K}{1+A_+}.
+\end{equation}
+Moreover, for a fixed semialgebraic path over $\Q$ with rational endpoint, the construction uses only rational weights computable in time polynomial in $K$.
+\end{thm}
+
+Notice the denominator $1+A_+$: for one stream, $W=w\in[0,1]$ gives $H=w(1-w)$ with $A_+=1/4$, $B_+=0$, and limiting score $(1/4)/(1+1/4)=1/5$. Mechanically, $1+A_+$ reflects self-stabilizing feedback---a large accumulated self-payoff already witnesses a small regret gap.
+
+\begin{cor}[Symmetric games below $1/6$]\label{cor:main}
+For every rational $0<\eps\le1$ and every rational payoff matrix $A\in[0,1]^{n\times n}$, there is a deterministic algorithm returning a rational strategy $p\in\Delta_n$ satisfying
+\[
+ R(p)\le \rho+\eps,\qquad 0.166551857<\rho<0.166551858 .
+\]
+The running time is $2^{O(\log(2n)/\eps)}$ times a polynomial in the input bit-length and $1/\eps$. In particular, taking $\eps=8\cdot10^{-6}$ yields $R(p)<0.16656<1/6$ in deterministic polynomial time.
+\end{cor}
+
+We first prove Theorem~\ref{thm:transfer} in Sections~\ref{sec:algo}--\ref{sec:info}. Sections~\ref{sec:cancel}--\ref{sec:clip} characterize the exact-cancellation bottleneck and overcome it with one-sided rank-two cancellation. The numerical instantiation proving Corollary~\ref{cor:main} is carried out in Section~\ref{sec:cert}.
+
+\subsection{The algorithm and the coarser-scale identity}\label{sec:algo}
+
+Equip the discrete horizon $\{1,\dots,2^K\}$ with the uniform probability measure. For each scale $0\le j\le K$, let $P_j$ be the orthogonal projection replacing a stream by its average on each aligned dyadic block of size $2^j$. At level $j<K$, the causal predictor $\widehat P_j$ outputs the average on the immediately preceding block of length $2^j$, initialized on the first block to a fixed baseline element $x_0\in\cX$. Given nonnegative weight matrices $B_0,\dots,B_{K-1}\in\R_{\ge0}^{m\times m}$ whose sum is row-stochastic, write the partial sums $W_j=\sum_{\ell=0}^j B_\ell$ with $W_{-1}=0$. Algorithm~\ref{alg:multiscale} details the full deterministic procedure, and Figure~\ref{fig:multiscale} illustrates the dyadic prediction architecture alongside the progression of symmetric equilibrium guarantees.
+
+\begin{figure}[t]
+\centering
+\input{figures/fig1_multiscale_algo}
+\caption{(a) Causal multiscale structure: aligned dyadic blocks $P_j$ satisfy $P_j P_k = P_{\max(j,k)}$ (Lemma~\ref{lem:collapse}), while causal predictors $\widehat P_j$ forecast each block from its immediate predecessor with total scale-uniform error controlled by mutual information (Lemma~\ref{lem:info}). (b) Progression of symmetric approximate Nash bounds from $1/3$~\cite{kontogiannis2011approximability}, $1-1/\sqrt{2}$~\cite{soleymani2026breaking}, and $1/5$~\cite{cai2026scalar} past the exact-cancellation floor ($>0.167108$) to our rank-two guarantee ($0.166552 < 1/6$).}\label{fig:multiscale}
+\end{figure}
+
+\begin{algorithm}[t]
+\caption{Causal Multiscale Prediction and Selection}\label{alg:multiscale}
+\begin{algorithmic}[1]
+\Require Best-response oracle $\br$, payoff evaluator $U$, schedule $\{B_j\}_{j=0}^{K-1}\subset\R_{\ge0}^{m\times m}$ with $\sum_j B_j$ row-stochastic, initial $x_0\in\cX$.
+\State Initialize dyadic block accumulators for all streams $b\in\{0,\dots,m-1\}$ and scales $j<K$.
+\For{$t = 1, 2, \dots, 2^K$} \Comment{Online causal phase}
+  \For{each stream $i \in \{0,\dots,m-1\}$ simultaneously}
+    \State Form causal mixture forecast $\widehat p_i(t) \gets \sum_{j=0}^{K-1}\sum_{b=0}^{m-1} (B_j)_{ib}\, (\widehat P_j u_b)(t)$.
+    \State Query best response $u_i(t) \gets \br(\widehat p_i(t))$ \Comment{First maximizing action for matrix games}.
+  \EndFor
+  \State Update all completed aligned dyadic block averages $\widehat P_j u_b$.
+\EndFor
+\State Compute aligned block averages $X_{bj} \gets P_j u_b$ and mixture strategies $p_i \gets \sum_{j,b} (B_j)_{ib} X_{bj}$. \Comment{Offline evaluation}
+\State Evaluate $\gap(x)$ over all candidates $x \in \{p_i(t), X_{bj}(t) : 0\le i,b < m,\, 0\le j < K,\, 1\le t \le 2^K\}$.
+\State \Return a candidate $x$ achieving the minimum $\gap(x)$.
+\end{algorithmic}
+\end{algorithm}
+
+\begin{lem}[Coarser-scale identity]\label{lem:collapse}
+Set $(L_j)_{bc}=\E U(u_b,X_{cj})$ and $H_j=DW_j-W_j^\T DW_j$. For any response streams $u_0,\dots,u_{m-1}$,
+\begin{equation}\label{eq:collapse}
+ \sum_{i=0}^{m-1}\lambda_i\,\E\big[U(u_i,p_i)-U(p_i,p_i)\big]
+ \le\sum_{j=0}^{K-1}\langle H_j-H_{j-1},L_j\rangle ,
+\end{equation}
+using the entrywise Frobenius inner product. Equality holds whenever $U$ is biaffine.
+\end{lem}
+\begin{proof}
+For each stream $b$, define $g_b(t,y)=U(u_b(t),y)$, with $P_j$ acting on the time argument $t$. Applying concavity in the first argument twice---first over the convex weights $(B_j)_{ib}$ and then over each block average---yields
+\[
+ U(p_i(t),p_i(t))\ \ge\ \sum_{j=0}^{K-1}\sum_{b=0}^{m-1}(B_j)_{ib}(P_jg_b)(t,p_i(t)),
+\]
+with equality when $U$ is affine in its first argument. Expand $p_i(t)=\sum_{k,c}(B_k)_{ic}X_{ck}(t)$ in the second argument using affinity. Because $P_j$ averages within aligned $2^j$-blocks and the dyadic partitions are nested, we have the semigroup identity $P_j P_k = P_{\max(j,k)}$. Conditioning on $j$-blocks therefore gives
+\[
+ \E_t\big[(P_jg_b)(t,X_{ck}(t))\big]
+ = \E_t\big[g_b(t,(P_j P_k u_c)(t))\big]
+ = (L_{\max(j,k)})_{bc}.
+\]
+Summing against $\lambda_i$, the linear term $\E U(u_i,p_i)$ contributes $DB_j=D(W_j-W_{j-1})$ at scale $j$. In the quadratic lower bound on $\E U(p_i,p_i)$, pairs $(j,k)$ with $\max(j,k)=j$ collect precisely $W_j^\T DW_j - W_{j-1}^\T DW_{j-1}$. Subtracting the two yields~\eqref{eq:collapse}.
+\end{proof}
+
+Let $r = \min \gap(x)$ be the smallest gap among all evaluated candidates. Since $X_{ij}$ is constant on aligned $2^j$-blocks, concavity within each block implies $(L_j)_{ii}=\E U(u_i,X_{ij})\le\E U(X_{ij},X_{ij})\le 1-r$, while all off-diagonal entries $(L_j)_{bc}$ lie in $[0,1]$. Hence the right-hand side of~\eqref{eq:collapse} is bounded by summing the positive increments of $H$, with the diagonal terms discounted by $(1-r)$. Crucially, any \emph{decreasing} entry of $H$ contributes zero to this upper bound.
+
+\proofhead{Other payoff constraints.}
+More generally, each summand in~\eqref{eq:collapse} can be bounded by $\sup_{L'\in\cL_r}\langle H_j-H_{j-1},L'\rangle$ for any set $\cL_r$ containing the local payoff matrices. For instance, if $U$ is biaffine with constant self-payoff $U(x,x)$ (as in symmetric constant-sum games), the one-stream identity telescopes to zero and only the causal prediction error remains.
+
+\subsection{Predicting a mixture of scales}\label{sec:info}
+
+For uniform time $t\in\{1,\dots,2^K\}$ and $Z\mid t \sim f(t)$, the quantity $\E\KL(f\Vert\bar f)$ is the mutual information between $Z$ and $t$. Crucially, the bound below pulls the norm outside the signed sum across scales before applying the triangle inequality; this cancellation across scales is what produces the $O(1/K)$ decay rate.
+
+\begin{lem}[Information bound]\label{lem:info}
+Let $f:\{1,\dots,2^K\}\to\Delta_N$ be any trajectory with mean $\bar f=\E f$, and fix an arbitrary baseline distribution $x_0\in\Delta_N$ for the initial block of each scale. For any real coefficients $|c_j|\le 1$,
+\begin{equation}\label{eq:info}
+ \E\norm{\sum_{j=0}^{K-1} c_j(P_j f-\widehat P_j f)}_1
+ \le 320\big(1+\E\KL(f\Vert\bar f)\big).
+\end{equation}
+\end{lem}
+\begin{proof}
+First consider cyclic translation $U_j$ shifting time by $2^j$ positions into the past modulo $2^K$. For scalar-valued functions $g$, set $S=\sum_{j<K} c_j(I-U_j)P_j$ and $V=S/40$. Appendix~\ref{app:dyad} proves that $V$ is a contraction on $L^2$ ($\norm{Vg}_2\le\norm{g}_2$) and satisfies the weak-$L^1$ bound $\Pr(|Vg|>y)\le 4\E g/y$ for every $g\ge0$ and $y>0$.
+
+For any $g\ge0$ with $m_g=\E g>0$, truncate $g=g\one_{g\le y}+g\one_{g>y}$ at height $y>0$ and apply Chebyshev's inequality to the $L^2$ part and the weak-$L^1$ bound to the tail:
+\[
+ \Pr(|Vg|>2y)\le
+ \frac{\E[g^2\one_{g\le y}]}{y^2}
+ +\frac{4\E[g\one_{g>y}]}{y}.
+\]
+Integrating $2\Pr(|Vg|>2y)$ over $y\in[m_g,\infty)$ and using the trivial bound $1$ on $[0,m_g]$ yields
+\[
+ \E|Vg| \le 2m_g + 2\E\Big[\int_{m_g}^{\max(g,m_g)} \frac{4g}{y}\,dy + \int_{\max(g,m_g)}^{\infty} \frac{g^2}{y^2}\,dy\Big]
+ \le 4m_g + 8\E[g\log_+(g/m_g)].
+\]
+Apply this scalar estimate coordinatewise to $f_z(t)$ (vanishing coordinates contribute zero). Since $-s\log s \le 1/e$ on $[0,1]$, replacing $\log_+(f_z/\bar f_z)$ by $\log(f_z/\bar f_z)$ drops a negative part of magnitude at most $1/e$ per unit mass, so $\E\norm{Vf}_1\le 4+8/e+8\E\KL(f\Vert\bar f)$. Finally, replacing cyclic wraparound $U_j P_j f$ by the initial baseline $x_0$ on the first $2^j$ times of scale $j$ alters the $\ell_1$ norm on a fraction $2^{j-K}$ of times by at most $2$, adding at most $\sum_{j<K} 2^{j+1-K}<2$ in expectation. Since $40(4+8/e)+2 < 320$,~\eqref{eq:info} follows.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:transfer}]
+Parameterize the path by the sum of its entries, which increases continuously from $0$ to $m$. Sample the path at the first crossings where its entrywise sum equals $m(j+1)/K$ for $0\le j<K$. Round each entry of the nonterminal samples ($j<K-1$) down to integer multiples of $K^{-2}$, keeping the terminal sample exact ($j=K-1$). The rounded matrices $W_j$ remain entrywise nondecreasing with nonnegative increments $B_j=W_j-W_{j-1}$ bounded entrywise by $1/K + m/K^2 \le (m+1)/K$. For any fixed piecewise semialgebraic path over $\Q$ with rational endpoint, computing each first crossing and floor comparison is a fixed-dimensional real algebraic task solvable via univariate root isolation in bit complexity $O(\log(2K))$ (up to path constants).
+
+Rounding changes each row of $W_j$ by at most $m/K^2$ in $\ell_1$, so $H_j=DW_j-W_j^\T DW_j$ shifts by at most $3m/K^2$ in entrywise $\ell_1$. Across $K$ scales, the positive variation sum in~\eqref{eq:collapse} rises by at most $6m/K$. Against the true mixture $p_i$, best responding to the causal forecast $\widehat p_i$ loses at most
+\[
+ \E[U(u_i,p_i)-U(u_i,\widehat p_i)] + \E[U(u_i,\widehat p_i)-U(\br(p_i),p_i)]
+ \le 2L\,\E\norm{\mu(p_i)-\mu(\widehat p_i)}_1.
+\]
+Expanding $\mu(p_i)-\mu(\widehat p_i) = \sum_{b}\sum_{j<K} (B_j)_{ib}(P_j-\widehat P_j)\mu(u_b)$ and applying Lemma~\ref{lem:info} to each stream $\mu(u_b)$ with coefficients $c_j=K(B_j)_{ib}/(m+1)\in[0,1]$, note that $\E\KL(\mu(u_b)\Vert\bar f_b) \le \E\KL(\mu(u_b)\Vert\pi) \le \calI$ for every $\pi\in\Delta_N$. Summing over $b$ and averaging over $\lambda_i$ gives total prediction error at most $640 Lm(m+1)(1+\calI)/K$. Combining this with Lemma~\ref{lem:collapse} yields
+\[
+ r \le (1-r)A_+ + B_+ + \frac{6m + 640 Lm(m+1)(1+\calI)}{K},
+\]
+and rearranging for $r$ proves~\eqref{eq:transfer}.
+\end{proof}
+
+\begin{rem}[Direct piecewise-linear rational refinement]\label{rem:rational}
+For explicit rational curves whose path segments are already piecewise-linear (as in our verified Lean~4 formalization~\texttt{v2/lean/}), no root-isolation crossings or rounding steps are needed: subdividing each segment uniformly into $N$ rational steps gives exact rational increments $B_j$ with $\|B_j\|_\infty \le M_B = O(1/N)$, zero rounding penalty ($6m/K=0$), and a purely integer binary-splitting information bound $562+320\lceil\log_2 n\rceil$ without transcendental logarithms.
+\end{rem}
+
+\section{The price of exact cancellation}\label{sec:cancel}
+
+We now analyze the variation geometry of~\eqref{eq:H}. Index the $m$ streams by $0,1,\dots,m-1$, distinguish stream~$0$, and write $b=\lambda_0\in(0,1]$. We say a path exhibits \emph{exact cancellation} if every row outside stream~$0$ vanishes identically along the path: $H_{ij}=0$ for all $i>0$ and all $j\ge 0$. Theorem~\ref{thm:barrier} shows that this seemingly natural requirement imposes an insurmountable barrier strictly above $1/6$ for the limiting score $\rho(W)=(A_++B_+)/(1+A_+)$.
+
+\begin{thm}[Sharp restriction for exact cancellation]\label{thm:barrier}
+Over all finite stream counts $m\ge 1$ and all exact-cancellation paths $W$,
+\[
+ \inf \rho(W) =
+ \min_{0\le t\le (3-\sqrt5)/2}
+ \frac{A(t)+B(t)}{1+A(t)}
+ \ \in\ (0.167108, 0.167109),
+\]
+where $b=(1-t)(2-t)/2$ and
+\begin{equation}\label{eq:barrier}
+ A(t)=\frac{b}{4}-\frac{b^2 t^3}{2(1-t)},\qquad
+ B(t)=\frac{b}{2}\left(-\log(1-t)-\frac{bt}{1-t}+\frac{t^2}{2(1-t)}\right).
+\end{equation}
+\end{thm}
+
+\proofhead{Why equality forces rank one.}
+Pass to the symmetric coordinate scaling $S = D^{1/2} W D^{-1/2}$:
+\[
+ S = \begin{pmatrix} w & x^\T \\ y & C \end{pmatrix},
+ \qquad H = D^{1/2}(S-S^\T S)D^{1/2},
+ \qquad \ell = \big(1, \sqrt{\lambda_1/b},\dots,\sqrt{\lambda_{m-1}/b}\big)^\T.
+\]
+The row-stochastic endpoint condition becomes $S\ell=\ell$. Since $S^\T S$ has lower-left block $wx+C^\T y$ and lower-right block $xx^\T+C^\T C$, the exact-cancellation requirement $H_{ij}=0$ for all $i>0$ and $j\ge 0$ means rows $i>0$ of $S-S^\T S$ vanish identically:
+\[
+ y = wx + C^\T y, \qquad C = xx^\T + C^\T C.
+\]
+From the second identity, the right-hand side is symmetric, so $C=C^\T$, giving $C-C^2=xx^\T$ and $(I-C)y=wx$. Because $C$ starts at $0$ and moves continuously with symmetric nonnegative entries bounded by the endpoint condition $S\ell=\ell$, its eigenvalues lie in $[0,1]$. For every $v\perp x$, $C-C^2=xx^\T$ forces $(C-C^2)v=0$, so any nonzero eigenvalue on $x^\perp$ would have to equal $1$. Moreover, if $x\ne 0$, the remaining eigenvalue $\mu$ along $x$ satisfies $\norm{x}_2^2 = \mu(1-\mu) \le 1/4$. At any first hit $\mu=1/2$ we have $\norm{x}_2^2=1/4$; because $x$ is entrywise nondecreasing along the path, $\norm{x}_2^2$ cannot decrease thereafter, pinning $\mu=1/2$ and preventing any eigenvalue from ever crossing $1/2$ (and in particular from ever jumping to $1$ on $x^\perp$). Thus $C$ has rank at most one, $u:=1-\norm{C}_{\mathrm{op}}\ge 1/2$, and
+\begin{equation}\label{eq:rank}
+ C = \frac{xx^\T}{u},\qquad \norm{x}_2^2 = u(1-u),\qquad y = \frac{w}{u}x .
+\end{equation}
+The formula also holds at $x=0$ (with $u=1$ and $C=0$, $y=0$). Hence $S$ has rank at most one throughout the path. At the endpoint $S\ell=\ell$, since $\ell_0=1$ and $\norm{\ell}_2^2=1/b$, rank one forces $S=b\,\ell\ell^\T$, giving $w=u=b$ and $x_i=\sqrt{b\lambda_i}$. (The scalar case $m=1$ has $b=1$ and limiting score $1/5$.)
+
+\proofhead{The universal envelope.}
+Set $h := 1 - w/u$, which decreases continuously from $1$ (at initialization after $x$ reaches the active curve) down to $0$ at the endpoint. Along this trajectory, the only nonzero entries of $H$ lie in the primary row $0$:
+\[
+ H_{00} = b\, h(1-h)u,\qquad H_{0i} = \sqrt{b\lambda_i}\, h x_i \quad (i>0).
+\]
+Let $c_i = \max_{\mathrm{path}} h x_i / \sqrt{b\lambda_i}$ denote the maximum normalized value achieved on entry $(0,i)$. Because each $x_i$ is nondecreasing up to $\sqrt{b\lambda_i}$ at $h=0$, we have $\min(h, c_i)\ge h x_i/\sqrt{b\lambda_i}$ pointwise, hence
+\[
+ F(h) := b\sum_{i>0} \lambda_i \min(h^2, c_i^2) \ \ge\ h^2 u(1-u), \qquad
+ B_+ \ \ge\ \sum_{i>0} b\lambda_i c_i = \frac{1}{2}\int_0^\infty F(h)\, h^{-2}\,dh ,
+\]
+where the integral identity follows by splitting $F(h)h^{-2}$ at each threshold $c_i$.
+
+On $[0,t]$ with $t\le (3-\sqrt{5})/2$ and $b=(1-t)(2-t)/2$, monotonicity $w\le b$ gives $u = w/(1-h) \le b/(1-h) \le 1$. Combined with $u\ge 1/2$, the quadratic $u(1-u)$ is minimized at $u=b/(1-h)$, giving the universal envelope lower bound
+\begin{equation}\label{eq:envelope}
+ F(h) \ge F_b(h) := h^2\,\frac{b(1-b-h)}{(1-h)^2} \qquad (0\le h\le t).
+\end{equation}
+On $[0,t]$, $F_b(h)$ reaches its maximum at $t$ (since $b=(1-t)(2-t)/2$ makes $F_b'(t)=0$), so monotonicity of $F$ allows extending $F_b(h)$ by the constant $F_b(t)$ on $[t,\infty)$. Integrating this extended envelope via $\frac{1}{2}\int_0^\infty F_b(\min(h,t))h^{-2}\,dh$ yields precisely $B(t)$ in~\eqref{eq:barrier}.
+
+Finally, on the path segment decreasing $h$ toward $0$, let $h_*$ be a point where $h_* u_* = 1/2$; since $u_*\le 1$ and $t\le(3-\sqrt{5})/2 < 1/2$, we have $h_*\ge 1/2 > t$. Rewriting $H_{00}/b = h(1-h)u = hu(1-hu) - h^2u(1-u)$ and setting $\Delta := F(h_*) - F_b(t) \ge 0$, the positive variation of $H_{00}$ up to $h_*$ and down from $h_*$ yields
+\[
+ A_+ \ge A(t) - b\Delta,\qquad
+ B_+ \ge B(t) + \frac{\Delta}{2h_*},
+\]
+where the extra $\Delta/(2h_*)$ integrates the lower bound $F(h)\ge F_b(t)+\Delta$ over $h\in[h_*,\infty)$. Since $1/(2h_*)=u_*\ge b$, every unit of diagonal saving $\Delta$ is paid for at least in full off the diagonal: $(1-r)A_+ + B_+ \ge (1-r)A(t)+B(t)$ for every $r\in[0,1]$. Substituting $r=(A(t)+B(t))/(1+A(t))$ proves the lower bound of Theorem~\ref{thm:barrier}. Section~\ref{sec:sharp} proves tightness, and Appendix~\ref{app:numeric} establishes the rational enclosure $(0.167108,0.167109)$ over $t\in[0,(3-\sqrt{5})/2]$.
+
+\section{Building paths from a scalar curve}\label{sec:scalar}
+
+To turn a scalar curve $u(h)$ into a valid multi-stream path, we must decompose $u(1-u)=\sum_i x_i^2$ into coordinates $x_i(h)$ such that as $h$ decreases, each $x_i$ increases weakly while $h x_i$ decreases weakly. This is achieved by activating one coordinate per knot interval via tangent interpolation. Write $z=h^2$. For an increasing continuous piecewise smooth curve $F:[0,T^2]\to\R_{\ge 0}$, define its tangent slope and intercept by
+\[
+ P(z) = F'(z),\qquad J(z) = F(z) - z P(z),
+\]
+taking both one-sided values at any slope break. Fix knots $0=z_0<z_1<\dots<z_s=T^2$, using subscripts for knot values (and inward derivatives at $0, T^2$).
+
+\begin{lem}[Tangent interpolation]\label{lem:tangent}
+Suppose $F(0)=0$, $P_s=0$, and on every interval $[z_{i-1},z_i]$ ($1\le i\le s$),
+\[
+ P_i \le P(z) \le P_{i-1},\qquad J(z) \ge J_{i-1}.
+\]
+Assume $q_i := P_{i-1}-P_i > 0$ and $s_i := J_i - J_{i-1} > 0$. Define $x_i(z)\ge 0$ by
+\begin{equation}\label{eq:interpolation}
+ x_i^2(z) =
+ \begin{cases}
+  q_i, & 0 \le z \le z_{i-1},\\
+  F(z)/z - P_i - J_{i-1}/z, & z_{i-1} < z < z_i,\\
+  s_i / z, & z \ge z_i .
+ \end{cases}
+\end{equation}
+Then $\sum_{i=1}^s x_i^2(z) = F(z)/z$ for all $z>0$ (extending $F$ constantly past $T^2$). Moreover, as $h=\sqrt{z}$ decreases, each $x_i$ is weakly increasing and each $h x_i$ is weakly decreasing.
+\end{lem}
+\begin{proof}
+On an active interval $(z_{i-1}, z_i)$, the earlier coordinates $j<i$ contribute $\sum_{j<i} s_j/z = J_{i-1}/z$, while later coordinates $j>i$ contribute $\sum_{j>i} q_j = P_i$. Continuity holds at both endpoints (using $F(z)/z \to P_0$ as $z\to 0$). Differentiating on $(z_{i-1}, z_i)$ gives
+\[
+ \frac{d}{dz}(z x_i^2) = P(z) - P_i \ge 0,\qquad
+ \frac{d}{dz}(x_i^2) = \frac{J_{i-1}-J(z)}{z^2} \le 0.
+\]
+Together with the constant regions on $[0,z_{i-1}]$ and $[z_i,\infty)$, these signs imply both nonnegativity and the stated monotonicities across every knot.
+\end{proof}
+
+Notice that every increasing concave curve satisfies the hypothesis globally, whereas the local interval condition in Lemma~\ref{lem:tangent} permits a controlled upward jump in slope $P$ across an interior break---a feature we will exploit in Section~\ref{sec:clip}.
+
+\subsection{Realizing the exact-cancellation envelope}\label{sec:sharp}
+
+For any $b\in[1/2,1)$ parameterized by $b=(1-t)(2-t)/2$, apply Lemma~\ref{lem:tangent} to $F(z)=F_b(\sqrt{z})$ from~\eqref{eq:envelope} on $[0,t^2]$ (constant past $t^2$). On $[0,t]$, set $u=b/(1-h)$, whose tangent slope is
+\[
+ P(h^2)=\frac{b(2-2b-3h+h^2)}{2(1-h)^3},
+\]
+decreasing from $b(1-b)$ to $0$ at $h=t$. For $h\ge t$, define $u\ge 1/2$ as the upper root of $u(1-u)=F_b(t)/h^2$, matching smoothly at $h=t$.
+
+Take any mesh in $h$ on $[0,t]$, put $w=(1-h)u$, $\ell_0=1$, $\ell_i=\sqrt{q_i}/b$, and $\lambda_i=b\ell_i^2$ (note $\sum q_i=P_0=b(1-b)$ so $\sum\lambda_i=1$). Initialize the matrix path from $0$ by scaling $x$ proportionally up to $x(1)$ with $w=y=0$ and $u$ equal to the upper root of $u(1-u)=\norm{x}_2^2$, then run $h$ down from $1$ to $0$. By Lemma~\ref{lem:tangent}, $S$ and $W$ are entrywise nondecreasing throughout and end at $S=b\ell\ell^\T$. The sole diagonal peak occurs at $hu=1/2$, giving $A_+=A(t)$. Writing $-dP(h^2)$ as a positive measure on $[0,t]$ with mass $q_i$ and second moment $s_i$ on interval $i$ (since $dJ=-z\,dP$), the off-diagonal sum $\sum_i\sqrt{q_i s_i}$ converges under mesh refinement to
+\[
+ \int_0^t h\,(-dP(h^2)) = \int_0^t P(h^2)\,dh = \frac{1}{2}\int_0^\infty F_b(h)h^{-2}\,dh = B(t),
+\]
+proving the sharpness of Theorem~\ref{thm:barrier}.
+
+\section{One-sided cancellation in rank two}\label{sec:clip}
+
+Because Theorem~\ref{thm:transfer} charges only \emph{positive increments} of $H$, enforcing $H_{i0}=0$ is strictly stronger than needed. Retain the rank-one auxiliary block $C=xx^\T/u$ so $H_{ij}=0$ for $i,j>0$, and clip the first column $y$ using thresholds $d_i\in\{0,d\}$ ($0<d<T$):
+\begin{equation}\label{eq:clip}
+ S = \begin{pmatrix} w & x^\T \\ y & xx^\T/u \end{pmatrix},\qquad
+ y_i = (1-\max\{h,d_i\})x_i,\qquad
+ w = (1-h)u + \frac{\sum_i(d_i-h)_+ x_i^2}{u}.
+\end{equation}
+Solving $w + x^\T y/u = 1-h$ forces the lower-right block of $S-S^\T S$ to vanish identically and isolates the exact signed discrepancy matrix:
+\begin{equation}\label{eq:signed}
+ S - S^\T S =
+ \begin{pmatrix}
+  w(1-w)-\norm{y}_2^2 & h x^\T \\
+  -\big((d_i-h)_+ x_i\big)_i & 0
+ \end{pmatrix}.
+\end{equation}
+As $h$ decreases, each lower-left entry $-(d_i-h)_+x_i$ is nonincreasing (zero positive variation!), while the upper-right entries $hx_i$ pay only during initialization by Lemma~\ref{lem:tangent}.
+
+\begin{figure}[t]
+\centering
+\input{figures/fig2_barrier_vs_rank2}
+\caption{(a) Exact-cancellation lower bound $\rho_{\mathrm{ec}}(t)$ (Theorem~\ref{thm:barrier}) remains strictly above $0.167108 > 1/6$ for all $t$, whereas our rank-two one-sided certificate reaches $0.166552 < 1/6$. (b) Auxiliary trajectory $u(h)$ on $[0,T]$ ($T=0.345$, $v=0.30$, $d\approx 0.250876$) and the 17 rational knots separating the $u$-grid ($0\le i\le 10$), unclipped $h$-grid ($11\le i\le 13$), and clipped tail ($14\le i\le 16$).}\label{fig:barrier}
+\end{figure}
+
+\proofhead{Choosing the scalar curve.}
+Select parameters $0<d<v<T$ with $a=(1-T)(2-T)/2>1/2$. We hold the primary entry constant at $w=a$ on $[0,T]$. Including $v^2$ as a knot and setting $d_i=d$ on tail streams $z_{i-1}\ge v^2$, these clipped coordinates have already saturated for $h\le d$ with total squared norm $M:=P(v^2)$. On $[d,T]$,~\eqref{eq:clip} gives $u=a/(1-h)$, which determines $M$ explicitly prior to constructing the rest of the path:
+\begin{equation}\label{eq:params}
+ M = \frac{a(2-2a-3v+v^2)}{2(1-v)^3},\qquad
+ d = \frac{a-1/2}{2M}.
+\end{equation}
+Choosing $d=(a-1/2)/(2M)$ ensures $u(0)=1/2$. For $0\le h\le T$, take $u(h)$ to be the larger root of
+\begin{equation}\label{eq:u}
+ (1-h)u^2 - au + (d-h)_+ M = 0,\qquad F(h^2) = h^2 u(1-u),
+\end{equation}
+extending $F$ constantly above $T^2$ (with $u$ the upper root of $u(1-u)=F(T^2)/h^2$). Setting $a=(1-T)(2-T)/2$ guarantees $P(T^2)=0$.
+
+\proofhead{Why the asymmetric clipping helps.}
+At $h=0$, the right eigenvector $\ell$ of $S$ can be chosen with $\ell_0=1$ and $\ell_i=k_i\sqrt{q_i}$ where $k_i = 3-2a-d_i$. Reducing $k_i$ on the clipped tail streams directly scales down the largest off-diagonal ratios $\sqrt{s_i/q_i}\in[h_{i-1},h_i]$, saving positive variation on the heaviest terms at zero extra cost in the lower-left block. Figure~\ref{fig:barrier} compares this clipped construction against the exact-cancellation barrier, and Figure~\ref{fig:cert} displays both the block sign separation of $S-S^\T S$ and the stream-level off-diagonal savings.
+
+\begin{prop}[A scalar sufficient condition]\label{prop:score}
+Suppose~\eqref{eq:params}--\eqref{eq:u} satisfy $0<d<v<T$, $1/2\le u(h)\le 1$ nondecreasing in $h$, $u(0)=1/2$, and that the knots satisfy Lemma~\ref{lem:tangent}. Then there is a path with $s+1$ streams and rank at most two satisfying
+\begin{equation}\label{eq:score}
+ b = \left(1+\sum_{i=1}^s k_i^2 q_i\right)^{-1},\qquad
+ A_+ = b\left(\frac{1}{4}-J_s\right),\qquad
+ B_+ = b\sum_{i=1}^s k_i\sqrt{q_i s_i}.
+\end{equation}
+\end{prop}
+\begin{proof}
+Set $\ell_0=1$, $\ell_i=k_i\sqrt{q_i}$ ($i\ge 1$), and $\lambda_i=b\ell_i^2$, so $\sum_{i=0}^s\lambda_i=1$. Since $\sum_{i=1}^s q_i=P_0=1/4$ and the clipped tail streams sum to $\sum_{d_i=d} q_i = P(v^2) = M$, we have
+\[
+ \sum_{i=1}^s k_i q_i = \frac{3-2a}{4} - dM = 1-a.
+\]
+Hence at $h=0$, row~$0$ of $S\ell$ equals $a + \sum_i (k_i\sqrt{q_i})\sqrt{q_i} = a+(1-a)=1$, while row~$i\ge 1$ equals $(1-d_i)\sqrt{q_i} + 2\sqrt{q_i}\sum_j k_j q_j = (3-2a-d_i)\sqrt{q_i} = \ell_i$. Thus $W=D^{-1/2}SD^{1/2}$ ends at a row-stochastic matrix.
+
+Initialize from $0$ to $h=1$ as in Section~\ref{sec:sharp}, then run $h$ down from $1$ to $0$. By Lemma~\ref{lem:tangent}, $x$, $y$, and $xx^\T/u$ are entrywise nondecreasing, while $w=(1-h)u$ increases up to $a$ at $h=T$ and stays constant at $a$ on $[0,T]$ by~\eqref{eq:u}. All columns $i\ge 1$ are multiples of $(1, x^\T/u)^\T$, so $S$ and $W$ have rank at most two. On $h\ge T$, the top-left entry of~\eqref{eq:signed} equals $hu(1-hu)-J_s$; as $h$ decreases from $1$ to $T$, $hu$ crosses $1/2$ down to $T(1-T/2)<1/2$ (since $a>1/2\implies T<(3-\sqrt{5})/2$), yielding total positive variation $b(1/4-J_s)$. For $h\le T$, $w$ is fixed and $\norm{y}_2^2$ only increases, so the top-left entry cannot increase. Upper-right entries $hx_i$ grow to $\sqrt{s_i}$ during initialization and never increase thereafter; lower-left entries are zero during initialization and nonincreasing on $[0,1]$. Rescaling by $D^{1/2}$ proves~\eqref{eq:score}.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\input{figures/fig3_matrix_path_and_cert}
+\caption{(a) Block structure of the signed discrepancy $S-S^\T S$: the auxiliary block cancels identically ($0$), the lower-left clipped entries are nonpositive and nonincreasing (zero $\PV$ cost), and the remaining cost resides solely in $H_{00}$ and initialization of $H_{0i}$. (b) Per-stream contribution $b k_i\sqrt{q_i s_i}$ to $B_+$ across all 16 auxiliary streams, highlighting the clipping saving on tail streams $14$--$16$ (stream $11$ spikes slightly because $[h_{10},h_{11}]$ bridges the slope break at $h=d$).}\label{fig:cert}
+\end{figure}
+
+\section{A finite certificate below one sixth}\label{sec:cert}
+
+We instantiate Proposition~\ref{prop:score} with just two rational parameters: $T=69/200$ ($0.345$) and $v=3/10$. The $17$ knots $z_i=h_i^2$ ($0\le i\le 16$, defining $m=17$ streams) come from two rational arithmetic progressions---one in $u$ below the slope break $d$, and one in $h$ above $d$:
+\begin{align*}
+ u_i &= \frac{1}{2}+\frac{i}{50},\qquad
+ h_i = \frac{u_i^2 - a u_i + dM}{u_i^2 + M} && (0\le i\le 10),\\
+ h_i &= \frac{27}{100}+\frac{3}{200}(i-11) && (11\le i\le 16).
+\end{align*}
+Since $h_{13}=3/10=v$, the last three auxiliary streams ($i\in\{14,15,16\}$) are clipped with $d_i=d$. Every knot, slope $P_i$, and intercept $J_i$ is an explicit rational number.
+
+\proofhead{Continuous inequalities.}
+From~\eqref{eq:params}, $0.083<M<0.084$ and $0.250<d<0.251$. On $[0,d]$, the discriminant of~\eqref{eq:u} is $a^2-4(1-h)(d-h)M$, which is convex in $h$ (if written via $h$) or bounded below by its endpoint value $a^2-4dM = (1-a)^2 > 0$ at $h=0$. Differentiating~\eqref{eq:u} on $(0,d)$ gives
+\[
+ u' = \frac{u^2+M}{2(1-h)u-a} > 0,\qquad
+ u'' = \frac{2u'\big[2u-(1-h)u'\big]}{2(1-h)u-a} > 0,
+\]
+where the sign $2u > (1-h)u'$ reduces via~\eqref{eq:u} to $(1-h)(u^2-M) > 2(d-h)M$, which holds throughout $[0,d]$ because $(1-d)(1/4-M) > 2dM$. On $[d,T]$, $u=a/(1-h)$ is likewise increasing and convex; above $T$, the upper root $u(h)$ is also increasing. On each smooth piece of $[0,T]$,
+\[
+ P(h^2) = u(1-u) - \frac{h}{2}(2u-1)u',\qquad
+ J(h^2) = \frac{h^3}{2}(2u-1)u'.
+\]
+Direct differentiation shows $P'(h^2)<0$ and $J'(h^2)>0$ separately on $[0,d)$ and $(d,T]$, so the tangent ordering hypotheses of Lemma~\ref{lem:tangent} hold automatically on every subinterval except possibly $[h_{10},h_{11}]$, which straddles the break $h=d\approx 0.250876$. Direct rational substitution gives the following values (truncated to 6 decimal places, accurate to $<10^{-6}$):
+\begin{center}
+\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Point & $h$ & $P(h^2)$ & $J(h^2)$ \\
+\midrule
+Knot $10$ ($h_{10}$) & $0.229371$ & $0.160976$ & $0.002579$ \\
+Left limit ($d^-$)  & $0.250876$ & $0.137210$ & $0.003954$ \\
+Right limit ($d^+$) & $0.250876$ & $0.145873$ & $0.003409$ \\
+Knot $11$ ($h_{11}$) & $0.270000$ & $0.124612$ & $0.004854$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+Both one-sided slopes at $d$ lie strictly inside $[P_{11},P_{10}]$, and both intercepts exceed $J_{10}$, verifying Lemma~\ref{lem:tangent} across the break. Strict ordering of the knots ($0=h_0<\dots<h_{10}<d<h_{11}<\dots<h_{16}=T$) ensures $q_i, s_i > 0$ for all $1\le i\le 16$.
+
+\proofhead{Exact arithmetic.}
+Let $N=10^{12}$ and $r_i = \isqrt(\lfloor N^2 q_i s_i\rfloor)$ be the integer floor of $\sqrt{N^2 q_i s_i}$. Summing $r_i/N$ and $(r_i+1)/N$ in~\eqref{eq:score} brackets $B_+$ rigorously via integer comparisons (Appendix~\ref{app:numeric}), yielding
+\[
+ 0.12646296472 < A_+ < 0.12646296473,\qquad
+ 0.06115153405 < B_+ < 0.06115153408,
+\]
+and hence
+\[
+ 0.166551857 < \rho(W) = \frac{A_+ + B_+}{1 + A_+} < 0.166551858 < \frac{1}{6}.
+\]
+
+\begin{proof}[Proof of Corollary~\ref{cor:main}]
+Take $m=17$ and $K = \big\lceil [6m + 320m(m+1)(1+\lceil\log_2 n\rceil)]/\eps \big\rceil$, noting $L=1/2$ and $\calI\le\log n\le \lceil\log_2 n\rceil$ for symmetric matrix games. The endpoint of $W=D^{-1/2}SD^{1/2}$ has blocks $a$, $k_j q_j$, $(1-d_i)/k_i$, and $2 k_j q_j/k_i$ ($1\le i,j\le 16$), all explicit rationals. The path defined in Proposition~\ref{prop:score} is piecewise semialgebraic over $\Q$ with rational endpoint, so Theorem~\ref{thm:transfer} applies. At each step, aligned block means are integer action-count vectors divided by a power of two; matrix-vector products, payoff comparisons, and candidate gap evaluations run in bit complexity polynomial in $K$ and the input length of $A$, giving deterministic time $2^K\,\mathrm{poly}(|A|,K) = 2^{O(\log(2n)/\eps)}\,\mathrm{poly}(|A|,1/\eps)$.
+\end{proof}
+
+\section{Scope, connections, and formal verification}\label{sec:scope}
+
+\proofhead{From regret to a product distribution.}
+Regret matching~\cite{hart2000simple} converges to a correlated equilibrium, which can carry arbitrary correlation between the players' actions. Our target is a symmetric product law $p\otimes p$. The coarser-scale identity (Lemma~\ref{lem:collapse}) controls a weighted average of regret gaps of individual product mixtures $p_i(t)$, ensuring that at least one candidate achieves the bound.
+
+\proofhead{Approximation by sampling.}
+Uniform small-support approximate equilibria~\cite{lipton2003playing} show the existence of sparse strategies close to a symmetric equilibrium $p^*$, where matching $\norm{Ap-Ap^*}_\infty$ suffices. Our algorithm takes an orthogonal adaptive route: streams best-respond to causal forecasts, and the error reduces directly to a scale-uniform weighted sum of forecast discrepancies.
+
+\proofhead{A dimension-free retraining bound.}
+In the performative convex-loss setting of Section~\ref{sec:path}, suppose $\mu_z(x) \le C\pi_z$ uniformly over $x\in\cX$ and outcomes $z$ for some fixed reference measure $\pi$. Then $\calI\le\log C$, and the exact same 17-stream path yields a single model $x\in\cX$ with
+\[
+ \E_{\mu(x)}\ell_Z(x) - \min_{y\in\cX}\E_{\mu(x)}\ell_Z(y) \le \rho + \eps < \frac{1}{6}
+\]
+in $2^{O((1+\log C)/\eps)}$ risk-minimization calls, independently of the data outcome cardinality $N$ (with dimension entering only inside each oracle call). This yields a performative stability guarantee in the sense of~\cite{perdomo2020performative}, where both expectations are evaluated under the same deployed distribution $\mu(x)$.
+
+\proofhead{What the structural barrier tells us.}
+Exact cancellation forces a rank-one matrix path governed by the universal envelope $F_b(h)$. Allowing just the lower-left column of $S-S^\T S$ to become negative breaks that envelope and pushes the achievable certificate from $>0.167108$ down to $<0.166552$, strictly below $1/6$. The ultimate infimum over all finite one-sided (or general rank) matrix paths remains open, as does reducing the exponent $O(1/\eps)$ in the running time---whose degree is large in practice despite being polynomial for fixed $\eps$.
+
+\proofhead{Machine-checked verification and exact rational refinement.}
+To eliminate any possibility of overlooked edge cases or floating-point rounding defects, every piece of this work has been independently checked in two ways inside the repository:
+\begin{enumerate}
+\item \emph{Zero-float Python verifier suite} (\texttt{v2/verify/}): three pure-stdlib \texttt{fractions.Fraction} scripts independently verify Theorem~\ref{thm:barrier}'s Taylor enclosure, all 17 rational knots, the break-point table at $h=d$, the $N=10^{12}$ integer bracketing of $B_+$, the dyadic contraction $20+14\sqrt{2}<40$, Lemma~\ref{lem:collapse}, and end-to-end execution on test games.
+\item \emph{End-to-end Lean~4 formalization} (\texttt{v2/lean/}): 10 modules totaling $12{,}286$ lines of pure-stdlib Lean~4 under \texttt{MultiscaleEquilibrium/} (Lean~4.36.0, zero \texttt{Mathlib}, zero \texttt{Float}, zero \texttt{sorry}/\texttt{axiom}/\texttt{native\_decide}). Following Remark~\ref{rem:rational}, the formalization constructs an explicit $19N$-scale piecewise-linear rational path \texttt{certSched} of refinement parameter $N = 10^{14}(1+\lceil\log_2 n\rceil)$ and proves the rational binary-splitting information bound $562+320\lceil\log_2 n\rceil$. This culminates in the kernel-checked theorem \texttt{multiscale\_one\_sixth\_theorem}: for every $n>0$ and $A\in[0,1]^{n\times n}\cap\Q^{n\times n}$, \texttt{solveMultiscaleSixth} returns a valid probability distribution $x\in\Delta_n$ with $R(x) < 16656/100000 < 1/6$, depending solely on Lean's three standard axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}).
+\end{enumerate}
+
+\proofhead{Provenance.}
+The problem formulation and $<1/6$ target were supplied by Huaiguang Cai. Astra (\texttt{OpenAI Codex / GPT-6}) independently developed the causal multiscale reduction, the exact-cancellation lower bound, the rank-two one-sided clipping path, the 17-stream certificate, and the core mathematical exposition. The zero-float Python verification suite, the pure-stdlib Lean~4 formalization, and the companion \texttt{v1/} (<1/5) artifacts were prepared alongside the manuscript for open-source verification.
+
+\appendix
+\section{A scale-uniform prediction estimate}\label{app:dyad}
+
+We prove both scalar estimates used in Lemma~\ref{lem:info} on the finite probability space $\{1,\dots,2^K\}$ under the uniform measure, with no assumptions on the stream $f$. Throughout this appendix, $U_j$ denotes cyclic translation by $2^j$ positions modulo $2^K$, and for $|c_j|\le 1$ we set $S=\sum_{j=0}^{K-1} c_j(I-U_j)P_j$.
+
+\begin{lem}[Dyadic $L^2$ and weak-$L^1$ estimate]\label{lem:dyadic}
+The operator $V=S/40$ is a contraction on $L^2$ ($\norm{Vg}_2\le\norm{g}_2$). Furthermore, for every nonnegative function $g\ge 0$ and threshold $y>0$, $\Pr\{|Vg|>y\}\le 4\E g/y$.
+\end{lem}
+\begin{proof}
+Define the martingale differences $d_l=P_l-P_{l+1}$ for $0\le l<K$. Since the projections $P_l$ are nested and orthogonal, $f = P_K f + \sum_{l=0}^{K-1} d_l f$ decomposes orthogonally, so $\sum_{l<K}\norm{d_l f}_2^2 \le \norm{f}_2^2$. For $l\ge j$, $d_l f$ is constant on each aligned block of size $2^l$. Cyclic translation $U_j$ shifts only the first $2^j$ indices inside each $2^l$-block across a boundary; using $(a-b)^2\le 2a^2+2b^2$ gives
+\[
+ \norm{(I-U_j)d_l f}_2 \le 2\cdot 2^{-(l-j)/2}\norm{d_l f}_2.
+\]
+The exact same bound holds for the adjoint $I-U_j^\T$. For any test function $g$, $P_j$ annihilates differences finer than $j$, while $(I-U_j)P_j f$ is constant on $2^j$-blocks and has mean zero. Thus only indices $l,k\ge j$ survive in $\langle Sf, g\rangle$. Applying the translation estimate to whichever difference lies at the coarser scale gives
+\[
+ \big|\langle (I-U_j)d_l f, d_k g\rangle\big|
+ \le 2\cdot 2^{-\max(l-j,k-j)/2}\norm{d_l f}_2\norm{d_k g}_2.
+\]
+Grouping by fixed offsets $l-j$ and $k-j$, Cauchy--Schwarz bounds the sum over $j$ of the norm products by $\norm{f}_2\norm{g}_2$. The remaining geometric factor sums to $2\sum_{r\ge 0}(2r+1)2^{-r/2} = 20+14\sqrt{2} < 40$, proving $\norm{Vg}_2\le\norm{g}_2$.
+
+For the weak-$L^1$ bound, assume $y\ge \E g$ (otherwise $4\E g/y > 1$ holds trivially). Form the Calderón--Zygmund decomposition of $g$ at height $y$: select the maximal aligned dyadic blocks whose block mean strictly exceeds $y$. Since $y\ge\E g$, the root block is not selected, so every selected block $I$ has a parent of mean $\le y$ and thus has mean at most $2y$. Define $g_0$ by replacing $g$ with its mean on each selected block $I$ and leaving $g$ unchanged outside $\bigcup I$. Then $0\le g_0\le 2y$ everywhere, $\E g_0=\E g$, and $\norm{g_0}_2^2 \le 2y\,\E g_0 = 2y\,\E g$.
+
+For each selected block $I$, $(g-g_0)\one_I$ has zero sum, so all block averages $P_j$ at scale $2^j\ge |I|$ vanish identically on it. Averages at scales $2^j<|I|$ and their $U_j$-translates are supported inside $I$ together with its right neighbor block of length $|I|$ (modulo $2^K$). The union $E$ of these doubled selected blocks satisfies $\Pr(E)\le 2\sum_I |I|/2^K \le 2\E g/y$. Outside $E$, $Vg=Vg_0$ pointwise, and Chebyshev's inequality plus the $L^2$ contraction gives $\Pr(|Vg_0|>y)\le \norm{g_0}_2^2/y^2 \le 2\E g/y$. Summing the two exceptional probabilities yields $\Pr\{|Vg|>y\}\le 4\E g/y$.
+\end{proof}
+
+As noted in Lemma~\ref{lem:info}, replacing cyclic wraparound $U_j P_j f$ on the first $2^j$ times of scale $j$ by a fixed prediction $x_0$ introduces an additional $\ell_1$ boundary term bounded by $2$.
+
+\section{Scalar and finite arithmetic checks}\label{app:numeric}
+
+\proofhead{Exact cancellation enclosure (Theorem~\ref{thm:barrier}).}
+Set $r_0=0.167108$ and $f(t)=(1-r_0)A(t)+B(t)-r_0$. Cancelling $1-t$ and differentiating~\eqref{eq:barrier} yields
+\[
+ f'(t) = \frac{1}{8}(2t-3)g(t),\qquad
+ g(t) = (1-r_0)(1+4t^2-8t^3+3t^4)+2t^2-6t-2\log(1-t).
+\]
+On $[0,(3-\sqrt{5})/2]\subset[0,0.382]$, we have $8t-24t^2+12t^3 \le 8t-19t^2 \le 16/19$ and $4t-6+2/(1-t) < -1.23$, hence $g'(t)<0$ strictly. Evaluating at $t=0.349$ and $t=0.350$ via the exact 20-term Taylor bracket
+\[
+ 0 \le -\log(1-t) - \sum_{j=1}^{20}\frac{t^j}{j} \le \frac{t^{21}}{21(1-t)}
+\]
+gives $0.00060<g(0.349)<0.00061$, $-0.00062<g(0.350)<-0.00061$, and $f(0.350)>5\cdot 10^{-7}$. Hence $f$ attains its unique minimum between $0.349$ and $0.350$, where $|f'(t)|<0.0002$ and therefore $f(t)>0$ on the entire domain. At $t=0.350$, the same Taylor bracket yields $(A(t)+B(t))/(1+A(t))<0.167109$, establishing both bounds in Theorem~\ref{thm:barrier}.
+
+\proofhead{One-sided rank-two certificate (Section~\ref{sec:cert}).}
+All constants in Section~\ref{sec:cert} except the final square roots are exact rationals, and every square root is bracketed solely by integer comparisons:
+\[
+ \begin{array}{ll}
+ 0\le i\le 10: & u_i = \frac{1}{2}+\frac{i}{50},\qquad v_i = \frac{u_i^2+M}{2(1-h_i)u_i-a},\\[6pt]
+ 11\le i\le 16: & u_i = \frac{a}{1-h_i},\qquad v_i = \frac{u_i}{1-h_i}.
+ \end{array}
+\]
+Setting $P_i = u_i(1-u_i) - h_i(2u_i-1)v_i/2$ and $J_i = h_i^3(2u_i-1)v_i/2$ gives $P_0=1/4$, $P_{16}=0$, and $J_{16} = 1699007484375/10^{14}$. Forming $q_i=P_{i-1}-P_i$, $s_i=J_i-J_{i-1}$, and $k_i = 3-2a-d\,\one_{i\ge 14}$ ($1\le i\le 16$) produces
+\[
+ b = \left(1+\sum_{i=1}^{16} k_i^2 q_i\right)^{-1},\qquad
+ A_+ = b\left(\frac{1}{4}-J_{16}\right),
+\]
+and with $N=10^{12}$ and $r_i = \isqrt(\lfloor N^2 q_i s_i\rfloor)$,
+\[
+ C_- = b N^{-1}\sum_{i=1}^{16} k_i r_i,\qquad
+ C_+ = C_- + b N^{-1}\sum_{i=1}^{16} k_i,
+\]
+satisfying $0.06115153405 < C_- \le B_+ < C_+ < 0.06115153408$. Combined with the rational bounds $0.12646296472 < A_+ < 0.12646296473$, finite integer and rational arithmetic yields
+\[
+ 0.166551857 < \rho(W) = \frac{A_+ + B_+}{1 + A_+} < 0.166551858 < \frac{1}{6}.
+\]
+
+\bibliographystyle{plain}
+\bibliography{refs}
+
+\end{document}

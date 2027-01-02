@@ -1,0 +1,141 @@
+% Figure 2: Exact-cancellation barrier rho_ec(t) vs rank-2 one-sided certificate
+% Requires: tikz, pgfplots (compat=1.18), amsmath
+\begin{tikzpicture}[font=\small]
+
+  \definecolor{navy}{HTML}{17324B}
+  \definecolor{sea}{HTML}{146455}
+  \definecolor{crimson}{HTML}{B83227}
+  \definecolor{ambercol}{HTML}{D97706}
+  \definecolor{slatecol}{HTML}{52637A}
+  \definecolor{softred}{HTML}{FDEDEC}
+  \definecolor{softsea}{HTML}{E6F4F1}
+
+  % ================= LEFT PANEL: Exact-Cancellation Barrier =================
+  \begin{scope}[xshift=0cm, yshift=0cm]
+    \begin{axis}[
+      width=6.6cm, height=5.8cm,
+      xmin=0, xmax=0.39,
+      ymin=0.164, ymax=0.202,
+      xlabel={Transition threshold $t \in [0, (3-\sqrt{5})/2]$},
+      ylabel={Limiting score $\rho(W)$},
+      xlabel style={font=\footnotesize, yshift=2pt},
+      ylabel style={font=\footnotesize, yshift=-2pt},
+      tick label style={font=\scriptsize},
+      xtick={0, 0.1, 0.2, 0.3, 0.35},
+      xticklabels={$0$, $0.1$, $0.2$, $0.3$, $0.35$},
+      ytick={0.166667, 0.17, 0.18, 0.19, 0.20},
+      yticklabels={$\frac{1}{6}$, $0.17$, $0.18$, $0.19$, $0.20$},
+      axis lines=left,
+      grid=both,
+      grid style={draw=black!8, line width=0.3pt},
+      legend style={font=\tiny, at={(0.97,0.97)}, anchor=north east,
+                    draw=black!18, fill=white, fill opacity=0.95, inner sep=2pt},
+      clip=false,
+      title={\footnotesize\textbf{(a) Exact-cancel bound (Thm.~\ref{thm:barrier})}},
+      title style={yshift=2pt},
+    ]
+      % Exact cancellation curve (A(t)+B(t))/(1+A(t))
+      \addplot[crimson, line width=1.6pt, smooth] coordinates {
+        (0.00, 0.200000) (0.02, 0.195438) (0.04, 0.191330) (0.06, 0.187647)
+        (0.08, 0.184359) (0.10, 0.181439) (0.12, 0.178862) (0.14, 0.176602)
+        (0.16, 0.174638) (0.18, 0.172948) (0.20, 0.171512) (0.22, 0.170311)
+        (0.24, 0.169328) (0.26, 0.168545) (0.28, 0.167948) (0.30, 0.167521)
+        (0.32, 0.167250) (0.33, 0.167169) (0.34, 0.167123) (0.3495, 0.1671085)
+        (0.36, 0.167125) (0.37, 0.167171) (0.3820, 0.167263)
+      };
+      \addlegendentry{Exact-cancel $\rho_{\mathrm{ec}}(t)$}
+
+      % 1/6 reference line
+      \draw[dashed, slatecol, line width=0.75pt] (axis cs:0, 0.166667) -- (axis cs:0.39, 0.166667);
+      \node[slatecol, font=\tiny, anchor=south west, fill=white, fill opacity=0.90,
+            text opacity=1, inner sep=1pt] at (axis cs:0.015, 0.1673) {$1/6 \approx 0.16667$};
+
+      % Rank-2 certificate line at 0.166552
+      \addplot[sea, dashed, line width=1.2pt, domain=0:0.39] {0.166552};
+      \addlegendentry{Rank-2 cert.\ ($0.166552$)}
+
+      % Barrier floor marker at t=0.3495
+      \addplot[only marks, mark=*, mark size=2.1pt, crimson, forget plot]
+        coordinates {(0.3495, 0.1671085)};
+      \draw[-{Stealth[length=3.5pt]}, crimson, line width=0.7pt]
+        (axis cs:0.25, 0.176) -- (axis cs:0.343, 0.1678);
+      \node[crimson, font=\tiny, fill=white, fill opacity=0.92, text opacity=1,
+            inner sep=1.5pt, anchor=south]
+        at (axis cs:0.22, 0.176) {$\inf \rho_{\mathrm{ec}} \in (0.167108, 0.167109)$};
+
+      % Right endpoint (3-sqrt(5))/2
+      \draw[dotted, slatecol, line width=0.7pt] (axis cs:0.382, 0.164) -- (axis cs:0.382, 0.171);
+    \end{axis}
+  \end{scope}
+
+  % ================= RIGHT PANEL: Clipped Curve & 17 Knots =================
+  \begin{scope}[xshift=8.15cm, yshift=0cm]
+    \begin{axis}[
+      width=6.35cm, height=5.8cm,
+      xmin=0, xmax=0.365,
+      ymin=0.48, ymax=0.86,
+      xlabel={Scale parameter $h \in [0, T]$},
+      ylabel={Auxiliary norm root $u(h)$},
+      xlabel style={font=\footnotesize, yshift=2pt},
+      ylabel style={font=\footnotesize, yshift=-2pt},
+      tick label style={font=\scriptsize},
+      xtick={0, 0.1, 0.2, 0.250876, 0.30, 0.345},
+      xticklabels={$0$, $0.1$, $0.2$, $d$, $v$, $T$},
+      ytick={0.5, 0.6, 0.7, 0.8},
+      axis lines=left,
+      grid=both,
+      grid style={draw=black!8, line width=0.3pt},
+      legend style={font=\tiny, at={(0.03,0.97)}, anchor=north west,
+                    draw=black!18, fill=white, fill opacity=0.95, inner sep=2pt},
+      clip=false,
+      title={\footnotesize\textbf{(b) Clipped curve $u(h)$ and 17 knots}},
+      title style={yshift=2pt},
+    ]
+      % Clipped tail region h in [v, T]
+      \fill[softsea, opacity=0.75] (axis cs:0.30, 0.48) rectangle (axis cs:0.345, 0.86);
+
+      % Regime dividers at d = 0.250876 and v = 0.30 and T = 0.345
+      \draw[dotted, crimson!80, line width=0.8pt] (axis cs:0.250876, 0.48) -- (axis cs:0.250876, 0.86);
+      \draw[dotted, sea!85, line width=0.8pt] (axis cs:0.30, 0.48) -- (axis cs:0.30, 0.86);
+      \draw[dotted, slatecol, line width=0.75pt] (axis cs:0.345, 0.48) -- (axis cs:0.345, 0.86);
+
+      % Smooth curve u(h) in two pieces so slope break at h = d is exact
+      \addplot[navy, line width=1.4pt, smooth] coordinates {
+        (0.000, 0.50000) (0.040, 0.52989) (0.080, 0.56144) (0.120, 0.59499)
+        (0.160, 0.63089) (0.200, 0.66956) (0.240, 0.71149) (0.250876, 0.72353)
+      };
+      \addlegendentry{Trajectory $u(h)$}
+      \addplot[navy, line width=1.4pt, smooth, forget plot] coordinates {
+        (0.250876, 0.72353) (0.270, 0.74248) (0.300, 0.77430) (0.330, 0.80897) (0.345, 0.82750)
+      };
+
+      % First 11 knots (u-grid, navy)
+      \addplot[only marks, mark=*, mark size=1.7pt, navy] coordinates {
+        (0.000000, 0.50) (0.026995, 0.52) (0.053072, 0.54) (0.078220, 0.56)
+        (0.102442, 0.58) (0.125749, 0.60) (0.148160, 0.62) (0.169700, 0.64)
+        (0.190395, 0.66) (0.210275, 0.68) (0.229371, 0.70)
+      };
+      \addlegendentry{$u$-grid ($0\le i\le 10$)}
+
+      % Knots 11..13 (unclipped h-grid, amber)
+      \addplot[only marks, mark=square*, mark size=1.7pt, ambercol!90!black] coordinates {
+        (0.270, 0.742483) (0.285, 0.758059) (0.300, 0.774304)
+      };
+      \addlegendentry{Unclipped $h$-grid}
+
+      % Clipped tail knots 14..16 (sea)
+      \addplot[only marks, mark=triangle*, mark size=2.1pt, sea] coordinates {
+        (0.315, 0.791259) (0.330, 0.808974) (0.345, 0.827500)
+      };
+      \addlegendentry{Clipped ($d_i{=}d$)}
+
+      % Annotations cleanly placed
+      \node[crimson!85!black, font=\tiny, align=center, anchor=north east]
+        at (axis cs:0.246, 0.56) {Slope break\\at $h = d$};
+      \node[sea!90!black, font=\tiny, align=center, anchor=south, fill=softsea,
+            fill opacity=0.90, text opacity=1, inner sep=1pt]
+        at (axis cs:0.3225, 0.515) {Clipped\\$i\ge 14$};
+    \end{axis}
+  \end{scope}
+
+\end{tikzpicture}

@@ -1,0 +1,138 @@
+% Figure 1: Causal multiscale architecture and symmetric equilibrium regret bounds
+% Requires: tikz, pgfplots (compat=1.18), amsmath
+\begin{tikzpicture}[font=\small]
+
+  \definecolor{navy}{HTML}{17324B}
+  \definecolor{sea}{HTML}{146455}
+  \definecolor{crimson}{HTML}{B83227}
+  \definecolor{ambercol}{HTML}{D97706}
+  \definecolor{slatecol}{HTML}{52637A}
+  \definecolor{softblue}{HTML}{EBF3FA}
+  \definecolor{softsea}{HTML}{E6F4F1}
+
+  % ================= LEFT PANEL: Causal Dyadic Blocks (x in [0, 6.14cm]) =================
+  \begin{scope}[xshift=0cm, yshift=0cm]
+    \node[anchor=south, font=\footnotesize\bfseries, text=navy] at (3.30, 5.15)
+      {(a) Dyadic blocks $P_j$ vs.\ causal predictors $\widehat P_j$};
+
+    \def\dx{0.71}
+    \def\xoff{0.46}
+
+    % Time axis labels at bottom
+    \foreach \t in {1,...,8} {
+      \pgfmathsetmacro{\xc}{\xoff + (\t - 0.5)*\dx}
+      \node[font=\scriptsize, slatecol] at (\xc, 0.22) {$t{=}\t$};
+    }
+    \draw[-{Stealth[length=3.5pt]}, slatecol, line width=0.55pt]
+      (\xoff, 0.48) -- (\xoff + 8*\dx + 0.10, 0.48);
+
+    % Level j = 0 (blocks of size 1): 8 cells at y = 0.80..1.35
+    \node[anchor=east, font=\scriptsize\bfseries, navy] at (\xoff - 0.05, 1.075) {$j{=}0$};
+    \foreach \t in {0,...,7} {
+      \pgfmathsetmacro{\xl}{\xoff + \t*\dx + 0.025}
+      \pgfmathsetmacro{\xr}{\xoff + (\t+1)*\dx - 0.025}
+      \draw[fill=softblue, draw=navy!70, line width=0.5pt, rounded corners=1.2pt]
+        (\xl, 0.80) rectangle (\xr, 1.35);
+      \pgfmathtruncatemacro{\tp}{\t+1}
+      \node[font=\tiny, navy, inner sep=0pt] at ({0.5*(\xl+\xr)}, 1.075) {$u(\tp)$};
+    }
+
+    % Level j = 1 (blocks of size 2): 4 cells at y = 1.78..2.33
+    \node[anchor=east, font=\scriptsize\bfseries, navy] at (\xoff - 0.05, 2.055) {$j{=}1$};
+    \foreach \b in {0,...,3} {
+      \pgfmathsetmacro{\xl}{\xoff + 2*\b*\dx + 0.025}
+      \pgfmathsetmacro{\xr}{\xoff + 2*(\b+1)*\dx - 0.025}
+      \draw[fill=softblue, draw=navy!80, line width=0.6pt, rounded corners=1.5pt]
+        (\xl, 1.78) rectangle (\xr, 2.33);
+      \pgfmathtruncatemacro{\bidx}{\b+1}
+      \node[font=\tiny, navy, inner sep=0pt] at ({0.5*(\xl+\xr)}, 2.055) {$P_1$-blk\,\bidx};
+    }
+
+    % Causal prediction arrow at j = 1
+    \draw[-{Stealth[length=4pt]}, crimson, line width=0.9pt, bend left=26]
+      (\xoff + 3.0*\dx, 2.37) to node[midway, above, font=\tiny, crimson, yshift=-1pt]
+      {$\widehat P_1$ uses prior block} (\xoff + 4.8*\dx, 2.37);
+
+    % Level j = 2 (blocks of size 4): 2 cells at y = 2.90..3.48
+    \node[anchor=east, font=\scriptsize\bfseries, navy] at (\xoff - 0.05, 3.19) {$j{=}2$};
+    \draw[fill=softsea, draw=sea!85, line width=0.7pt, rounded corners=1.8pt]
+      (\xoff + 0.025, 2.90) rectangle (\xoff + 4*\dx - 0.025, 3.48);
+    \node[font=\tiny, sea, inner sep=0pt] at (\xoff + 2*\dx, 3.19) {First $2^2$-blk ($t{\le}4$)};
+
+    \draw[fill=softsea, draw=sea!85, line width=0.7pt, rounded corners=1.8pt]
+      (\xoff + 4*\dx + 0.025, 2.90) rectangle (\xoff + 8*\dx - 0.025, 3.48);
+    \node[font=\tiny, sea, inner sep=0pt] at (\xoff + 6*\dx, 3.19) {Second $2^2$-blk ($t{\ge}5$)};
+
+    % Causal prediction arrow at j = 2
+    \draw[-{Stealth[length=4pt]}, sea, line width=0.9pt, bend left=16]
+      (\xoff + 2.2*\dx, 3.52) to node[midway, above, font=\tiny, sea]
+      {$\widehat P_2 u$ causal forecast on $t\ge 5$} (\xoff + 5.8*\dx, 3.52);
+
+    % Explanatory callout box cleanly above j=2
+    \node[anchor=north, draw=black!16, rounded corners=2.5pt, fill=white,
+          inner sep=4pt, text width=5.60cm, font=\tiny, align=flush left]
+      at (3.30, 5.02) {
+        \textbf{Coarser-scale collapse (Lemma~\ref{lem:collapse}):}
+        $P_j P_k = P_{\max(j,k)}$ reduces $\E[U(u_i,p_i)-U(p_i,p_i)]$ to
+        $\sum_j \langle H_j - H_{j-1}, L_j\rangle$. Forecast error across scales
+        is bounded by $320(1+\mathcal{I})$ (Lemma~\ref{lem:info}).
+      };
+  \end{scope}
+
+  % ================= RIGHT PANEL: Symmetric Regret Timeline (clean spacing) =================
+  \begin{scope}[xshift=9.35cm, yshift=0.15cm]
+    \begin{axis}[
+      width=6.15cm, height=5.45cm,
+      xbar,
+      bar width=10.5pt,
+      xmin=0, xmax=0.45,
+      ymin=-0.65, ymax=4.65,
+      xlabel={Symmetric regret bound $R(p)$},
+      xlabel style={font=\footnotesize, yshift=1pt},
+      tick label style={font=\scriptsize},
+      xtick={0, 0.1, 0.166667, 0.25, 0.33333},
+      xticklabels={$0$, $0.1$, $\frac{1}{6}$, $0.25$, $\frac{1}{3}$},
+      ytick={0, 1, 2, 3, 4},
+      yticklabels={
+        {\textbf{This work (Rank-2)}},
+        {\scriptsize Exact-cancel barrier},
+        {\scriptsize Scalar kernel (v1)},
+        {\scriptsize Repair-LP (SJF26)},
+        {\scriptsize Descent (KS11)}
+      },
+      axis lines=left,
+      xmajorgrids=true,
+      grid style={draw=black!10, line width=0.35pt},
+      clip=false,
+      title={\footnotesize\textbf{(b) Progress on symmetric games}},
+      title style={yshift=2pt},
+    ]
+      % Vertical reference lines at 1/6 and 1/5
+      \draw[dashed, sea, line width=0.8pt] (axis cs:0.166667,-0.65) -- (axis cs:0.166667,4.65);
+      \draw[dotted, slatecol!70, line width=0.75pt] (axis cs:0.20,-0.65) -- (axis cs:0.20,4.65);
+      \node[slatecol, font=\tiny, anchor=south] at (axis cs:0.20, 4.62) {$1/5$};
+
+      \addplot[fill=slatecol!45, draw=slatecol!85, line width=0.6pt]
+        coordinates {(0.33333, 4) (0.29289, 3)};
+      \addplot[fill=navy!38, draw=navy, line width=0.65pt]
+        coordinates {(0.199971, 2)};
+      \addplot[fill=ambercol!45, draw=ambercol!90!black, line width=0.65pt]
+        coordinates {(0.167109, 1)};
+      \addplot[fill=sea!70, draw=sea, line width=0.8pt]
+        coordinates {(0.166552, 0)};
+
+      % Value callouts cleanly past bar tips with opaque white halo
+      \node[anchor=west, font=\tiny, slatecol!90!black, fill=white, fill opacity=0.90,
+            text opacity=1, inner sep=0.8pt] at (axis cs:0.342, 4) {$0.3333$};
+      \node[anchor=west, font=\tiny, slatecol!90!black, fill=white, fill opacity=0.90,
+            text opacity=1, inner sep=0.8pt] at (axis cs:0.302, 3) {$0.2929$};
+      \node[anchor=west, font=\tiny, navy, fill=white, fill opacity=0.90,
+            text opacity=1, inner sep=0.8pt] at (axis cs:0.209, 2) {$0.19997$};
+      \node[anchor=west, font=\tiny, ambercol!90!black, fill=white, fill opacity=0.90,
+            text opacity=1, inner sep=0.8pt] at (axis cs:0.177, 1) {$0.16711$};
+      \node[anchor=west, font=\tiny\bfseries, sea, fill=white, fill opacity=0.90,
+            text opacity=1, inner sep=0.8pt] at (axis cs:0.177, 0) {$0.16655 < \tfrac{1}{6}$};
+    \end{axis}
+  \end{scope}
+
+\end{tikzpicture}
